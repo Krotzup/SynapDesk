@@ -10,7 +10,7 @@ verificaron los bytes del CSV contra la descarga de la versión 8 de Kaggle.
 | --- | --- |
 | Publicador | `tobiasbueck` |
 | Edición cotejada | [Customer IT Support - Ticket Dataset, versión 8 de Kaggle](https://www.kaggle.com/datasets/tobiasbueck/multilingual-customer-support-tickets/versions/8) |
-| Archivo | `dataset-tickets-multi-lang3-4k.csv`, 4.000 registros, lectura en ISO-8859-1 |
+| Archivo | `dataset-tickets-multi-lang3-4k.csv`, 4.000 registros, UTF-8 sin BOM |
 | SHA-256 | `9aae7120cf459fc27561febe29c7757c6d222bfebff50e8baa868991e57b87d1` |
 
 La referencia histórica de Hugging Face identifica otro archivo,
@@ -52,6 +52,31 @@ cotejadas. El origen de `indice_original`, el método y la fecha de traducción
 de los textos, y el orden exacto previo al guardado siguen sin verificarse.
 Para reproducir el original local byte a byte se necesita el proceso histórico
 de traducción y ordenación.
+
+### Experimentos de preparación conservados
+
+Se conservan scripts y archivos intermedios de experimentos con tres
+resultados distintos:
+
+- Un experimento con MarianMT de Helsinki-NLP agrega `subject_es` y `body_es`
+  a los 28.587 registros del CSV de Hugging Face. Se verificó que las columnas
+  de origen conservadas coinciden con esa edición.
+- Otro experimento trabaja con un CSV de 699 registros. El archivo de entrada
+  preservado para MarianMT tiene la misma huella que el usado en un ensayo
+  separado con Argos Translate.
+- El filtro de la versión 8 de Kaggle reproduce byte a byte un archivo de
+  812 registros originalmente en español con SHA-256
+  `fea2c3edfe8d6b3ea82e955e1ce6e5b07b7d7c2aa12b66d12a706730dd3d2532`.
+
+Los tres resultados corresponden a insumos exploratorios. La copia histórica
+de `tickets_esp.csv` sí coincide con el SHA-256 documentado en esta ficha.
+En una muestra de diez registros ingleses con coincidencia única de
+metadatos, `Helsinki-NLP/opus-mt-en-es` (revisión
+`5bc4493d463cf000c1f0b50f8d56886a392ed4ab`) reprodujo los diez asuntos y
+uno de los diez cuerpos con el recorte a 512 caracteres del script. Esta
+evidencia identifica una configuración compatible con los asuntos de la
+muestra. Sigue pendiente verificar cómo se prepararon los cuerpos, las
+respuestas y el orden del archivo de 2.239 registros.
 
 ## Repetir el cotejo
 

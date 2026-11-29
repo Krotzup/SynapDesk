@@ -74,7 +74,7 @@ def main() -> None:
     parser.add_argument("--local-csv", required=True, type=Path, help="Original local tickets_esp.csv.")
     args = parser.parse_args()
     try:
-        source = read_verified_csv(args.source_csv, SOURCE_SHA256, "latin-1")
+        source = read_verified_csv(args.source_csv, SOURCE_SHA256, "utf-8")
         local = read_verified_csv(args.local_csv, LOCAL_SHA256, "utf-8-sig")
         report = compare_metadata(source, local)
     except OSError:
