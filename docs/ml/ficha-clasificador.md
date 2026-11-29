@@ -41,3 +41,57 @@ proponerla con evaluación y actualizar el contrato antes de activarla.
 
 La ficha se completa con evidencias de la misma versión, no con valores
 inventados ni con métricas de otro artefacto. Véase la [matriz MLOps propuesta](matriz-mlops.md).
+
+## Candidato verificado en testing local
+
+El 29-11-2026 se regeneró el derivado V2 del original local verificado y se
+entrenó un candidato nuevo con la configuración vigente. El Joblib, el
+manifiesto y las métricas quedan juntos en el directorio privado de salida.
+Los datos, el binario y las predicciones de ejemplo permanecen fuera de Git.
+Este registro acredita la entrega local para revisión. La autorización en el
+entorno destino y la revisión de Felipe siguen pendientes.
+
+| Evidencia | Identificador |
+| --- | --- |
+| Entrenamiento | `main` en `178ae025846a45e60189cb05e3124c397ddf3c33`, semilla 42, TF-IDF de palabras para tipo y cola, palabras y caracteres para prioridad |
+| Versión | `synapdesk_tfidf_sgd_words_chars_ticket_classifier`, `20261129222637` |
+| SHA-256 del Joblib | `e00d47c9d544cab3479fcbc2f5d3e11bba19469dc03fa1d39291ab9e65e91e7f` |
+| SHA-256 de `artifact_manifest.json` | `952dcbfe9ca5990eaf407d62d954cf6c6659c320ac9344ea4021aa679a342d9a` |
+| SHA-256 de `metrics.json` | `b1f900b9a2f3b073b9a3cd1f624bbf9f2f76ce8848cf5118fed5b2f3f30c45d0` |
+| Dataset | V2, SHA-256 `a3792862678c009ca66dad41aeb3e1fbc0a55d4213fd3c39e5cd2e6586e6740a` |
+| Entorno de entrenamiento | Python 3.12.4, pandas 2.3.3, scikit-learn 1.9.1, joblib 1.6.0, numpy 2.3.4, scipy 1.18.1, threadpoolctl 3.7.0 |
+
+Para cada objetivo se usaron 1.789 tickets de entrenamiento y 448 de prueba,
+sin textos compartidos. Son datos del mismo V2 usado en la selección previa
+del modelo, por lo que las cifras describen este conjunto. El JSON privado
+incluye precisión, recall, F1, soporte, catálogo y matriz de confusión.
+
+| Objetivo | Macro F1 | Weighted F1 |
+| --- | ---: | ---: |
+| Tipo | 0,6835 | 0,6899 |
+| Prioridad | 0,6451 | 0,6670 |
+| Cola | 0,6500 | 0,5992 |
+
+Para entrenar un candidato equivalente, usar el CSV V2 y su manifiesto juntos.
+El entrenamiento registra una versión y una fecha nuevas, así que hay que
+verificar el SHA-256 de cada archivo generado.
+
+```text
+python ml/train_ticket_classifier.py --input-csv ml/data/raw/tickets_esp_entrenamiento_v2.csv --character-ngram-targets priority --random-state 42 --output-dir ml/artifacts/entrega-clasificador/modelo
+```
+
+El [verificador optativo](../../backend/herramientas/verificar_clasificador_artefacto.py)
+aprobó los recorridos HTTP de administrador y agente con un ticket sintético,
+sesión y CSRF reales en el arnés local y PostgreSQL 17 con pgvector. Comprobó
+la predicción al crear el ticket, su lectura, una sola fila en SQL tras pedirla
+otra vez y la conservación del ticket original. El ensayo usa mapeos vacíos.
+
+Para repetir la prueba, proporcionar `SYNAPDESK_TEST_CLASSIFIER_PATH` y
+`SYNAPDESK_TEST_CLASSIFIER_SHA256` al entorno de testing local. Ejecutar desde
+`backend/` con la raíz del repositorio en `PYTHONPATH`, `EJECUTAR_PRUEBAS_BD=1`
+y `POSTGRES_TEST_DB` apuntando a la base temporal propia que prepara y migra
+el arnés HTTP en el puerto 5433:
+
+```text
+python -m pytest herramientas/verificar_clasificador_artefacto.py -q
+```
