@@ -54,11 +54,13 @@ el SHA-256 del original local de la tabla.
 Se repitió la selección y se verificaron los **2.239** índices, el orden y
 los siete campos de metadatos, fila por fila. Este cotejo resuelve las 635
 correspondencias que quedaban ambiguas al comparar solo metadatos. También se
-regeneraron los asuntos, cuerpos y respuestas de dos registros ingleses con
-los ajustes recuperados. Los seis textos coincidieron exactamente con la
-salida guardada. La copia histórica verifica los bytes de la entrega.
-Sigue pendiente una corrida completa de traducción desde cero para comparar
-su salida con esa huella.
+regeneraron los asuntos, cuerpos y respuestas de dos registros por idioma.
+Los doce textos coincidieron exactamente con la salida guardada. La prueba
+local usó las revisiones `5bc4493d463cf000c1f0b50f8d56886a392ed4ab` (inglés)
+y `0c0187af74abb222c9d53a672e41dec7dc867b3f` (alemán) de los modelos en caché.
+La copia histórica verifica los bytes de la entrega. Sigue pendiente una
+corrida completa de traducción desde cero para comparar su salida con esa
+huella.
 
 ### Experimentos de preparación conservados
 
