@@ -96,3 +96,43 @@ con recuperación/modelos reales. Después corresponde contrastar esta
 implementación con el documento completo, ejecutar la matriz y proponer un
 umbral con esos datos. El límite de generaciones exige además latencia,
 consumo y cuota de Gemini; no se deduce de esta matriz.
+
+## Ensayo sintético con el modelo de embeddings real
+
+El 29-11-2026 se ejecutaron los cinco casos con MiniLM multilingüe local,
+revisión `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`. El corpus consta de
+cinco documentos sintéticos de un fragmento cada uno, con similitud coseno
+en memoria. La generación extractiva fue simulada. El orquestador validó el
+formato y las referencias del borrador con la lógica del backend.
+
+Se calibró un corte experimental de **0,288184** con nueve consultas separadas
+de los cinco casos. Ese corte aceptó 5 de 5 consultas de calibración con
+cobertura y rechazó 2 de 4 sin cobertura. En evaluación, los tres casos con
+guía asignada recuperaron el documento esperado en primera posición. El caso
+sin documentación superó el corte, por lo que el ensayo clasificó la matriz
+como `no_apto`.
+
+| Caso | Resultado |
+| --- | --- |
+| RAG-001 | Precisión@3 de 1/3. |
+| RAG-002 | Rango recíproco de 1. |
+| RAG-003 | Recall@5 de 1. |
+| RAG-004 | La recuperación aceptó una consulta sin cobertura y el simulador emitió un borrador. |
+| RAG-005 | La relevancia y el sustento de citas quedan pendientes de revisión humana. |
+
+El corte pertenece al corpus sintético y al modelo indicado. Siguen pendientes
+los tickets anonimizados autorizados, la revisión independiente de resultados
+y citas, y la ejecución con Gemini en un proyecto confirmado como gratuito.
+
+Para reproducir el ensayo, preparar el modelo en caché y ejecutar desde la raíz:
+
+```powershell
+$env:PYTHONPATH = 'backend;.'
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+python -m herramientas.ensayar_matriz_rag_local --output artifacts/ensayo-ea3-nuevo.json
+```
+
+El informe conserva por separado la calibración, la evaluación de búsqueda
+y los registros de la matriz. El caso ambiguo se deja sin etiqueta de
+relevancia y se excluye del conteo de búsqueda.
