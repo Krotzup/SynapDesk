@@ -5,10 +5,10 @@ import subprocess
 import unittest
 import tempfile
 import json
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import joblib
 import pandas as pd
@@ -18,7 +18,7 @@ from sklearn.pipeline import FeatureUnion
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ml"))
 
-from predict_ticket import build_text, predict  # noqa: E402
+from predict_ticket import build_text, main, predict  # noqa: E402
 from prediction_output import PREDICTION_FIELDS  # noqa: E402
 from train_ticket_classifier import TrainingConfig, build_model, load_and_prepare_dataset, top_prediction, train  # noqa: E402
 
@@ -133,6 +133,61 @@ class PredictTicketTest(unittest.TestCase):
     def test_missing_artifact_is_not_reported_as_prediction(self) -> None:
         with self.assertRaises(FileNotFoundError):
             predict(Path("nonexistent.joblib"), "Consulta", "Revisar acceso")
+
+    def test_rejects_invalid_model_output(self) -> None:
+        model = Mock()
+        model.classes_ = ["high", "low"]
+        model.named_steps = {"classifier": model}
+        artifact = {
+            "model_name": "test",
+            "model_version": "1",
+            "models": {"prioridad_estimada": model},
+        }
+        cases = (
+            ([], [0.75, 0.25]),
+            (["high", "low"], [0.75, 0.25]),
+            (["medium"], [0.75, 0.25]),
+            (["high"], [0.75]),
+            (["high"], [0.75, float("nan")]),
+            (["high"], [float("inf"), 0.25]),
+            (["high"], [0.75, -0.25]),
+            (["high"], [1.25, 0.25]),
+        )
+        for labels, scores in cases:
+            with self.subTest(labels=labels, scores=scores):
+                model.predict.return_value = labels
+                model.predict_proba.return_value = [scores]
+                with patch("predict_ticket.joblib.load", return_value=artifact):
+                    with self.assertRaisesRegex(ValueError, "salida de predicción inválida"):
+                        predict(Path("classifier.joblib"), "Consulta", "Revisar acceso")
+
+    def test_cli_rejects_invalid_model_output_without_json_or_traceback(self) -> None:
+        model = Mock()
+        model.classes_ = ["high", "low"]
+        model.named_steps = {"classifier": model}
+        model.predict.return_value = ["high"]
+        model.predict_proba.return_value = [[float("nan"), 0.25]]
+        artifact = {
+            "model_name": "test",
+            "model_version": "1",
+            "models": {"prioridad_estimada": model},
+        }
+        stdout = StringIO()
+        stderr = StringIO()
+        argv = ["predict_ticket.py", "--subject", "Consulta", "--body", "Revisar acceso"]
+        with (
+            patch("predict_ticket.joblib.load", return_value=artifact),
+            patch.object(sys, "argv", argv),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+            self.assertRaises(SystemExit) as error,
+        ):
+            main()
+
+        self.assertEqual(error.exception.code, 2)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("salida de predicción inválida", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
 
     def test_default_priority_characters_preserve_inference_contract_and_provenance(self):
         with tempfile.TemporaryDirectory() as directory:
