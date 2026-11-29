@@ -49,14 +49,26 @@ python -m herramientas.medir_capacidad_ml combined --artifact "$ARTEFACTO" --sha
 
 ## Acceso y cuotas de Gemini
 
+América aportó las cifras que mostraba Google AI Studio para el proyecto
+de SynapDesk el **17-11-2026**, con el plan **Free** y el modelo
+`gemini-3.5-flash-lite`.
+
+| Cuota | Uso mostrado | Límite del proyecto |
+| --- | ---: | ---: |
+| Solicitudes por minuto (RPM) | 10 | 15 |
+| Tokens de entrada por minuto (TPM) | 7,61 mil | 250.000 |
+| Solicitudes por día (RPD) | 30 | 500 |
+
+AI Studio muestra los límites por proyecto. Confirmar el plan y las cuotas
+vigentes antes de la prueba de generación.
+[Límites de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
+
 El 29-11-2026 el endpoint de metadatos autenticado devolvió
 `models/gemini-3.5-flash-lite`, versión `3.5-flash-lite-07-2026`, con soporte
-de `generateContent` y `countTokens`. La consulta de metadatos no generó
-contenido. La comprobación del plan y los límites activos del proyecto
-requiere una sesión en AI Studio.
+de `generateContent` y `countTokens`. La consulta confirmó el acceso al
+modelo mediante la API.
 [Referencia de modelos](https://ai.google.dev/api/models)
 
-Siguen pendientes el nivel del proyecto, RPM, TPM y RPD efectivos, y la
-medición de latencia, tokens y errores de generación con datos permitidos.
-Con esos valores el equipo podrá fijar los límites globales y por usuario.
-[Límites de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
+Sigue pendiente medir latencia, tokens y errores de generación con datos
+permitidos. El equipo podrá usar esas mediciones y las cuotas vigentes
+para fijar los límites globales y por usuario.
