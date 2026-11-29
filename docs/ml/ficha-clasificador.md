@@ -1,8 +1,9 @@
 # Ficha de entrega del clasificador
 
-20-11-2026. **Pendiente de artefacto autorizado; no habilita inferencia real.**
+Requisitos registrados el 20-11-2026. La evidencia del candidato verificado se
+registra en esta ficha. Sigue pendiente la autorización del entorno destino.
 
-| Campo obligatorio | Estado/evidencia a aportar |
+| Campo obligatorio | Evidencia requerida al 20-11-2026 |
 | --- | --- |
 | Responsable y fuente confiable | América entrega y autoriza el archivo por canal controlado; pendiente |
 | Archivo Joblib y versión | Pendiente; no se sustituye por un artefacto de muestra |
@@ -58,13 +59,16 @@ entorno destino y la revisión de Felipe siguen pendientes.
 | SHA-256 del Joblib | `e00d47c9d544cab3479fcbc2f5d3e11bba19469dc03fa1d39291ab9e65e91e7f` |
 | SHA-256 de `artifact_manifest.json` | `952dcbfe9ca5990eaf407d62d954cf6c6659c320ac9344ea4021aa679a342d9a` |
 | SHA-256 de `metrics.json` | `b1f900b9a2f3b073b9a3cd1f624bbf9f2f76ce8848cf5118fed5b2f3f30c45d0` |
+| SHA-256 de `confusion_matrices.json` | `1d7d140707669c672bd27db8d79fd680376aaa69dda492588a6120863ee5a15f` |
 | Dataset | V2, SHA-256 `a3792862678c009ca66dad41aeb3e1fbc0a55d4213fd3c39e5cd2e6586e6740a` |
 | Entorno de entrenamiento | Python 3.12.4, pandas 2.3.3, scikit-learn 1.9.1, joblib 1.6.0, numpy 2.3.4, scipy 1.18.1, threadpoolctl 3.7.0 |
 
 Para cada objetivo se usaron 1.789 tickets de entrenamiento y 448 de prueba,
 sin textos compartidos. Son datos del mismo V2 usado en la selección previa
-del modelo, por lo que las cifras describen este conjunto. El JSON privado
-incluye precisión, recall, F1, soporte, catálogo y matriz de confusión.
+del modelo, por lo que las cifras describen este conjunto. `metrics.json`
+incluye precisión, recall, F1 y soporte por clase. `confusion_matrices.json`
+registra el orden de clases y las matrices calculadas sobre las 448
+predicciones reservadas del mismo Joblib.
 
 | Objetivo | Macro F1 | Weighted F1 |
 | --- | ---: | ---: |
