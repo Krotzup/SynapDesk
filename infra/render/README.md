@@ -10,6 +10,11 @@ mantener la IA deshabilitada; no crear recursos de pago ni habilitar confianza
 en cabeceras de proxy para sortear los controles. La construcción ligera previa
 no acredita capacidad Free. Véase la [matriz propuesta](../../docs/ml/matriz-mlops.md).
 
+El ensayo Linux del 29-11-2026 registró 833,68 MiB de RSS pico para embeddings
+y 855,18 MiB al ejecutar embeddings y clasificación en el mismo proceso.
+Ambos perfiles superan el límite de memoria del Web Service Free.
+[Mediciones y condiciones del ensayo](../../docs/ml/capacidad-ml-local.md)
+
 El Blueprint raíz describe Next.js público y FastAPI privado con TLS directo.
 **El backend ML/RAG no está desplegado ni acreditado en Render.** No hay credencial de Render ni
 certificados de su hostname privado en el repositorio. `autoDeployTrigger: off`
