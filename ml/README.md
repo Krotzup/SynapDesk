@@ -21,11 +21,10 @@ asistencia para el agente; la decision final permanece bajo supervision humana.
   o el dataset sintetico versionado en `ml/samples/tickets_esp_sintetico.csv`
   para verificar el pipeline.
 
-El dataset de tickets y los artefactos generados no se versionan en Git. Su
-[fuente, cadena de transformación y licencia](DATASET_PROVENANCE.md) están
-documentadas por separado. La fuente externa usa CC BY-NC 4.0: cualquier
-distribución debe atribuirla, enlazar la licencia, indicar los cambios, limitarse
-a usos no comerciales y revisar antes la presencia de información sensible.
+El dataset de tickets y los artefactos generados permanecen fuera de Git.
+Antes de distribuir el derivado, confirmar las condiciones de la edición
+cotejada, atribuir la fuente, indicar los cambios y revisar la presencia de
+información sensible. [Procedencia y licencia](DATASET_PROVENANCE.md)
 
 El lector exige CSV con comas, comillas válidas y UTF-8 (admite BOM). Rechaza
 filas con campos desalineados sin omitirlas ni sustituir caracteres. Renombrar
@@ -86,11 +85,11 @@ versiona porque puede contener datos externos o sensibles. Para verificar el
 pipeline sin exponer datos reales se incluye
 `ml/samples/tickets_esp_sintetico.csv`.
 
-El original local es una selección/adaptación del archivo externo
-[`aa_dataset-tickets-multi-lang-5-2-50-version.csv`](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets/blob/main/aa_dataset-tickets-multi-lang-5-2-50-version.csv).
-La [procedencia detallada](DATASET_PROVENANCE.md) distingue su hash del archivo
-externo y de la V2 corregida, y registra las limitaciones de reproducción de la
-selección y traducción.
+Los metadatos del original local coinciden con los grupos inglés y alemán de
+`dataset-tickets-multi-lang3-4k.csv` de Kaggle, versión 8. La ficha distingue
+las huellas del archivo externo, del original local y de la V2 corregida, y
+registra los pasos de traducción y ordenación que siguen sin verificarse.
+[Procedencia detallada](DATASET_PROVENANCE.md)
 
 - El CSV completo utilizado en la evaluacion local contiene 2.239 registros
   en espanol; 2.237 quedan despues del filtrado y la eliminacion de duplicados.

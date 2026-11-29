@@ -313,7 +313,7 @@ Esta posibilidad se considera trabajo futuro y no forma parte del alcance princi
 
 La licencia será definida según los criterios académicos, institucionales y de propiedad intelectual acordados por el equipo.
 
-Esta definición pendiente corresponde al código y documentación propios de
-SynapDesk. El dataset externo usado por el componente ML tiene una licencia
-independiente CC BY-NC 4.0 y requisitos de atribución, indicación de cambios y
-uso no comercial; consultar su [procedencia y condiciones](ml/DATASET_PROVENANCE.md).
+Esta definición pendiente corresponde al código y la documentación de
+SynapDesk. La ficha del dataset de ML documenta la edición cotejada, las
+licencias que declaran los publicadores y los requisitos para distribuir
+datos derivados. [Procedencia y condiciones](ml/DATASET_PROVENANCE.md)
