@@ -48,6 +48,7 @@ de correcciones.
 | `sgd_words_chars` | Palabras (1–2) más `char_wb` (3–5), con SGD. |
 | `logistic_words` | TF-IDF de palabras y regresión logística. |
 | `linear_svc_words` | TF-IDF de palabras y LinearSVC, sin probabilidades. |
+| `complement_nb_words` | TF-IDF de palabras y ComplementNB con `alpha=1.0`. Se activa con `--candidates`. |
 
 Se usan cinco particiones `GroupKFold` con mezcla reproducible por semilla,
 agrupando el texto preparado completo. Los candidatos reciben exactamente las
@@ -77,8 +78,9 @@ python ml/evaluate_ticket_classifier.py --input-csv ml/data/raw/tickets_esp.csv 
 ```
 
 El objetivo predeterminado es `priority`; también admite `--target type` y
-`--target queue`. `--candidates` permite limitar el trabajo y `--folds` controla
-el número de particiones. No se reducen silenciosamente por falta de datos.
+`--target queue`. La ejecución predeterminada conserva los cuatro candidatos
+históricos. `--candidates` permite elegir candidatos y `--folds` controla el
+número de particiones. No se reducen silenciosamente por falta de datos.
 
 Para comparar etiquetas originales y corregidas sobre la misma población:
 
@@ -97,8 +99,10 @@ la comparación en lugar de presentar métricas como equivalentes.
 
 `--tune-hyperparameters` habilita una grilla con tres particiones internas por
 grupos (`--inner-folds`). Para SGD prueba `alpha` 1e-5/1e-4; para regresión
-logística y LinearSVC, `C` 0.5/1/2. En todos compara `class_weight` balanced/None
-y palabras de 1–2/1–3. En la unión, modifica únicamente los n-gramas de palabras.
+logística y LinearSVC, `C` 0.5/1/2. Estos tres clasificadores comparan
+`class_weight` balanced/None. ComplementNB prueba `alpha` 0.1/0.5/1.0.
+Todos comparan n-gramas de palabras de 1–2/1–3. En la unión, los n-gramas de
+caracteres se conservan.
 
 La selección maximiza Macro F1 en los grupos internos del entrenamiento
 externo. El conjunto de prueba externo no elige parámetros. Se informa qué
@@ -181,6 +185,49 @@ y sus resultados son descriptivos. La tabla anterior resume los cinco pliegues.
 ```powershell
 python -X utf8 ml/train_ticket_classifier.py --input-csv $dataset --character-ngram-targets priority --output-dir "$output/modelo_prioridad_caracteres"
 ```
+
+## Comparación adicional con ComplementNB sobre V2
+
+El 29 de noviembre de 2026 se ejecutó la comparación de los cinco candidatos
+con Python 3.12.4 y scikit-learn 1.9.1. El CSV V2 regenerado conservó la huella
+histórica. Los 2.237 tickets quedaron en los mismos 2.237 grupos y las mismas
+cinco particiones de la comparación anterior, sin textos compartidos. Los
+cuatro candidatos históricos reprodujeron sus valores publicados de Macro F1 y
+Weighted F1 a cuatro decimales.
+
+| Objetivo | Macro F1 medio ± desviación | Weighted F1 medio |
+| --- | ---: | ---: |
+| Tipo | 0,5559 ± 0,0311 | 0,5919 |
+| Prioridad | 0,5117 ± 0,0329 | 0,5799 |
+| Cola | 0,4331 ± 0,0213 | 0,5028 |
+
+ComplementNB obtuvo el menor Macro F1 medio de los cinco candidatos en los tres
+objetivos. Detectó 724 de 980 tickets `high` (73,88 %) con 343 falsas alarmas.
+El SGD vigente para prioridad detectó 741 de 980 (75,61 %) con 214 falsas
+alarmas. Esta comparación de configuraciones base respalda conservar el modelo
+vigente.
+
+Si solo se dispone del original local verificado, [generar el derivado V2](CORRECCIONES_PRIORIDAD.md#v2-confirmada-revisión-de-los-80-candidatos-restantes)
+con las correcciones versionadas. Conservar el CSV y su manifiesto regenerado
+juntos. El manifiesto contiene la fecha de exportación, por lo que su SHA-256
+puede cambiar entre exportaciones del mismo CSV.
+
+Para comparar los cinco candidatos con la configuración base, usar el CSV V2 y
+un directorio de salida nuevo:
+
+```powershell
+$dataset = 'ml/data/raw/tickets_esp_entrenamiento_v2.csv'
+$output = 'ml/artifacts/evaluacion_clasificador/complementnb-v2'
+foreach ($target in 'type', 'priority', 'queue') {
+    python -X utf8 ml/evaluate_ticket_classifier.py --input-csv $dataset --target $target --folds 5 --random-state 42 --candidates sgd_words sgd_words_chars logistic_words linear_svc_words complement_nb_words --output "$output/$target.json"
+    if ($LASTEXITCODE -ne 0) { throw "Falló la evaluación de $target" }
+}
+```
+
+Para cotejar la comparación histórica, comprobar el SHA-256 del CSV V2 y
+`variants.derived.partition_sha256` de los tres informes. Deben coincidir con
+las huellas de la sección anterior. Consultar las métricas por clase en
+`variants.derived.candidates.complement_nb_words.oof_metrics`.
 
 ## Reporte y límites
 

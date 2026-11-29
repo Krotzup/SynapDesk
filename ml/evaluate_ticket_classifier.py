@@ -17,6 +17,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, make_scorer
 from sklearn.model_selection import GridSearchCV, GroupKFold
+from sklearn.naive_bayes import ComplementNB
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
@@ -24,7 +25,8 @@ from compare_priority_corrections import evaluate_priority, validate_population
 from dataset_io import file_sha256
 from train_ticket_classifier import TARGETS, build_model, load_and_prepare_dataset
 
-CANDIDATES = ("sgd_words", "sgd_words_chars", "logistic_words", "linear_svc_words")
+DEFAULT_CANDIDATES = ("sgd_words", "sgd_words_chars", "logistic_words", "linear_svc_words")
+CANDIDATES = (*DEFAULT_CANDIDATES, "complement_nb_words")
 
 
 @dataclass(frozen=True)
@@ -34,7 +36,7 @@ class EvaluationConfig:
     inner_folds: int = 3
     random_state: int = 42
     max_features: int = 120000
-    candidates: tuple[str, ...] = CANDIDATES
+    candidates: tuple[str, ...] = DEFAULT_CANDIDATES
     tune_hyperparameters: bool = False
 
 
@@ -64,11 +66,15 @@ def candidate_model(name: str, config: EvaluationConfig) -> Pipeline:
         model.steps[1] = ("classifier", LinearSVC(
             C=1.0, class_weight="balanced", max_iter=1000, random_state=config.random_state,
         ))
+    elif name == "complement_nb_words":
+        model.steps[1] = ("classifier", ComplementNB(alpha=1.0))
     return model
 
 
 def parameter_grid(name: str) -> dict:
     ngrams = "tfidf__words__ngram_range" if name == "sgd_words_chars" else "tfidf__ngram_range"
+    if name == "complement_nb_words":
+        return {"classifier__alpha": [0.1, 0.5, 1.0], ngrams: [(1, 2), (1, 3)]}
     regularization = "classifier__alpha" if name.startswith("sgd_") else "classifier__C"
     return {
         regularization: [1e-5, 1e-4] if name.startswith("sgd_") else [0.5, 1.0, 2.0],
@@ -167,7 +173,7 @@ def main() -> None:
     parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument("--min-target-count", type=int, default=2)
     parser.add_argument("--max-features", type=int, default=120000)
-    parser.add_argument("--candidates", choices=CANDIDATES, nargs="+", default=CANDIDATES)
+    parser.add_argument("--candidates", choices=CANDIDATES, nargs="+", default=DEFAULT_CANDIDATES)
     parser.add_argument("--tune-hyperparameters", action="store_true")
     parser.add_argument("--corrections-csv", type=Path)
     parser.add_argument("--corrections-manifest", type=Path)

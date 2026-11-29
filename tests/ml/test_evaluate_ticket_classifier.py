@@ -8,12 +8,14 @@ import unittest
 from unittest.mock import patch
 
 import pandas as pd
+from sklearn.naive_bayes import ComplementNB
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ml"))
 
 from evaluate_ticket_classifier import (
-    CANDIDATES, EvaluationConfig, candidate_model, evaluate_models, fit_outer_model, grouped_folds,
+    CANDIDATES, DEFAULT_CANDIDATES, EvaluationConfig, candidate_model, evaluate_models, fit_outer_model,
+    grouped_folds,
 )
 from train_ticket_classifier import build_model
 
@@ -52,13 +54,26 @@ class GroupedEvaluationTest(unittest.TestCase):
 
     def test_candidates_use_the_requested_seed_and_baseline_defaults_remain(self):
         self.assertEqual(build_model(100, (1, 2)).named_steps["classifier"].random_state, 42)
-        for name in CANDIDATES:
+        for name in DEFAULT_CANDIDATES:
             model = candidate_model(name, EvaluationConfig(random_state=17, max_features=100))
             self.assertEqual(model.named_steps["classifier"].random_state, 17)
 
+    def test_complement_nb_is_opt_in_and_supports_nested_tuning(self):
+        name = "complement_nb_words"
+        self.assertNotIn(name, EvaluationConfig().candidates)
+        model = candidate_model(name, EvaluationConfig())
+        self.assertIsInstance(model.named_steps["classifier"], ComplementNB)
+        self.assertEqual(model.named_steps["classifier"].alpha, 1.0)
+
+        config = EvaluationConfig(inner_folds=2, max_features=100, tune_hyperparameters=True)
+        fitted, selected = fit_outer_model(name, synthetic_tickets(), config)
+        self.assertEqual(set(selected), {"classifier__alpha", "tfidf__ngram_range"})
+        self.assertIn(selected["classifier__alpha"], [0.1, 0.5, 1.0])
+        self.assertEqual(fitted.named_steps["classifier"].alpha, selected["classifier__alpha"])
+
     def test_models_share_partitions_and_report_full_oof_counts(self):
         data = synthetic_tickets()
-        result = evaluate_models(data, EvaluationConfig(folds=3, max_features=100))
+        result = evaluate_models(data, EvaluationConfig(folds=3, max_features=100, candidates=CANDIDATES))
         self.assertEqual(set(result["candidates"]), set(CANDIDATES))
         expected = [len(test) for _, test in grouped_folds(data, "priority", 3, 42)]
         for candidate in result["candidates"].values():
