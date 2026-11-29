@@ -29,29 +29,36 @@ ninguno de los 2.239 registros locales tiene una combinación idéntica de
 | Original local | `tickets_esp.csv`, 2.239 registros y 13 columnas, SHA-256 `ade38dba719f54bfd06d3fcd12a4c6ff031887eca5545a98c74fac97b10db11a`. |
 | Entrenamiento V2 | `tickets_esp_entrenamiento_v2.csv`, 2.239 registros, SHA-256 `a3792862678c009ca66dad41aeb3e1fbc0a55d4213fd3c39e5cd2e6586e6740a`. Conserva los textos del original local y aplica 143 decisiones confirmadas de prioridad, de las cuales 62 cambian la etiqueta. |
 
-El cotejo comparó valores exactos de `type`, `queue`, `priority`,
-`business_type` y `tag_1` a `tag_3`, conservando los conteos de las
-combinaciones repetidas. Los primeros 1.391 registros locales coinciden con
-todo el grupo inglés de Kaggle. Los 848 restantes coinciden con todo el grupo
-alemán. La comparación de metadatos respalda esa selección.
+Se recuperó el script histórico `traducir_dataset_local.py` de Semana 7
+(SHA-256 `2747a1b3e71bdc339feae4b9da0af9981b32d1e0b68cd95e56c53e7c09c1d9e5`).
+El archivo de progreso final `tickets_es_conjunto.csv` y la copia usada
+por el ejecutable, `tickets_esp.csv`, coinciden byte a byte y comparten
+el SHA-256 del original local de la tabla.
 
-| Bloque de origen | Registros | Coincidencia única por metadatos | Metadatos repetidos dentro del bloque | Coincidencia en la posición `indice_original` |
-| --- | ---: | ---: | ---: | ---: |
-| Inglés | 1.391 | 973 | 418 | 0 |
-| Alemán | 848 | 631 | 217 | 1 |
-| Total | 2.239 | 1.604 | 635 | 1 |
+1. El script usa los 812 tickets de `tickets_es.csv` para contar cuántos
+   ejemplos faltan por cola para llegar a 2.500. Selecciona desde el CSV
+   4k con `sample` y `random_state=42`. En esta edición, el cupo permite
+   incluir los 4.000 registros del CSV de origen.
+2. Concatena las colas en orden de primera aparición y reinicia el índice.
+   `indice_original` señala esa posición en la muestra reordenada.
+3. Traduce primero los 1.391 registros ingleses y luego los 848 alemanes,
+   respetando el orden de la muestra dentro de cada idioma.
+4. MarianMT usa `Helsinki-NLP/opus-mt-en-es` y
+   `Helsinki-NLP/opus-mt-de-es`. Procesa `subject`, `body` y `answer`
+   en lotes de 16 y aplica un límite de 400 caracteres antes de tokenizar,
+   además del límite de 400 tokens en tokenización y generación.
+5. Conserva `type`, `queue`, `priority`, `business_type` y `tag_1`
+   a `tag_3`. La salida registra `language=es` y `origen=traducido`.
+   Guarda avances cada cinco lotes en `tickets_es_conjunto.csv`.
 
-La correspondencia por metadatos es única para 1.604 registros dentro de su
-bloque de origen. Para los otros 635 se necesitan identificadores o evidencias
-adicionales para distinguir candidatos. `indice_original` no sirve como
-posición directa en esta edición del CSV.
-
-Los 2.239 registros locales declaran `language=es` y `origen=traducido`.
-El CSV local conserva `subject`, `body`, `answer` y las siete columnas
-cotejadas. El origen de `indice_original`, el método y la fecha de traducción
-de los textos, y el orden exacto previo al guardado siguen sin verificarse.
-Para reproducir el original local byte a byte se necesita el proceso histórico
-de traducción y ordenación.
+Se repitió la selección y se verificaron los **2.239** índices, el orden y
+los siete campos de metadatos, fila por fila. Este cotejo resuelve las 635
+correspondencias que quedaban ambiguas al comparar solo metadatos. También se
+regeneraron los asuntos, cuerpos y respuestas de dos registros ingleses con
+los ajustes recuperados. Los seis textos coincidieron exactamente con la
+salida guardada. La copia histórica verifica los bytes de la entrega.
+Sigue pendiente una corrida completa de traducción desde cero para comparar
+su salida con esa huella.
 
 ### Experimentos de preparación conservados
 
@@ -68,27 +75,23 @@ resultados distintos:
   812 registros originalmente en español con SHA-256
   `fea2c3edfe8d6b3ea82e955e1ce6e5b07b7d7c2aa12b66d12a706730dd3d2532`.
 
-Los tres resultados corresponden a insumos exploratorios. La copia histórica
-de `tickets_esp.csv` sí coincide con el SHA-256 documentado en esta ficha.
-En una muestra de diez registros ingleses con coincidencia única de
-metadatos, `Helsinki-NLP/opus-mt-en-es` (revisión
-`5bc4493d463cf000c1f0b50f8d56886a392ed4ab`) reprodujo los diez asuntos y
-uno de los diez cuerpos con el recorte a 512 caracteres del script. Esta
-evidencia identifica una configuración compatible con los asuntos de la
-muestra. Sigue pendiente verificar cómo se prepararon los cuerpos, las
-respuestas y el orden del archivo de 2.239 registros.
+Los ensayos con el límite de 512 caracteres correspondían a otro script.
+El flujo recuperado de Semana 7 usa el límite de 400 y conserva las
+traducciones de ambos idiomas en su archivo de progreso.
 
 ## Repetir el cotejo
 
-Descargar la versión 8 de Kaggle y extraer el CSV 4k. Ejecutar desde la raíz
-con el original local verificado y ajustar las rutas según corresponda:
+Descargar la versión 8 de Kaggle, extraer el CSV 4k e instalar las
+dependencias de `ml/requirements.txt`. Ejecutar desde la raíz con el
+original local verificado y ajustar las rutas según corresponda:
 
 ```text
 python ml/audit_dataset_provenance.py --source-csv ml/data/raw/dataset-tickets-multi-lang3-4k.csv --local-csv ml/data/raw/tickets_esp.csv
 ```
 
-La herramienta verifica ambos SHA-256 y emite solo conteos y nombres de
-columnas. Los CSV y los cruces por fila permanecen fuera de Git.
+La herramienta verifica ambos SHA-256, repite el orden de la muestra y el
+cotejo de índices y metadatos. Emite solo conteos y nombres de columnas.
+Los CSV y los cruces por fila permanecen fuera de Git.
 
 ## Licencia y distribución
 

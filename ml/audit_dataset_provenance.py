@@ -1,4 +1,4 @@
-"""Coteja los metadatos del original local con el CSV 4k de Kaggle."""
+"""Reproduce la selección histórica y coteja el CSV 4k con el original local."""
 
 import argparse
 from collections import Counter
@@ -8,10 +8,15 @@ import io
 import json
 from pathlib import Path
 
+import pandas as pd
+
 
 SOURCE_SHA256 = "9aae7120cf459fc27561febe29c7757c6d222bfebff50e8baa868991e57b87d1"
 LOCAL_SHA256 = "ade38dba719f54bfd06d3fcd12a4c6ff031887eca5545a98c74fac97b10db11a"
 METADATA = ("type", "queue", "priority", "business_type", "tag_1", "tag_2", "tag_3")
+QUEUE_TARGET = 2500
+SAMPLE_SEED = 42
+LANGUAGES = ("en", "de")
 
 
 def read_verified_csv(path: Path, expected_sha256: str, encoding: str) -> list[dict[str, str]]:
@@ -21,50 +26,38 @@ def read_verified_csv(path: Path, expected_sha256: str, encoding: str) -> list[d
     return list(csv.DictReader(io.StringIO(data.decode(encoding), newline=""), strict=True))
 
 
-def metadata_key(row: dict[str, str]) -> tuple[str, ...]:
-    return tuple(row[column] for column in METADATA)
+def historical_sample(source: list[dict[str, str]]) -> pd.DataFrame:
+    frame = pd.DataFrame(source)
+    spanish_counts = Counter(row["queue"] for row in source if row["language"] == "es")
+    pieces = [
+        group.sample(n=min(max(0, QUEUE_TARGET - spanish_counts[queue]), len(group)),
+                     random_state=SAMPLE_SEED)
+        for queue, group in frame.groupby("queue", sort=False)
+    ]
+    # El script concatenó las colas y reinició el índice antes de separar idiomas.
+    return pd.concat(pieces, ignore_index=True)
 
 
 def compare_metadata(source: list[dict[str, str]], local: list[dict[str, str]]) -> dict:
-    blocks = {}
-    offset = 0
-    for language in ("en", "de"):
-        source_keys = Counter(metadata_key(row) for row in source if row["language"] == language)
-        size = sum(source_keys.values())
-        local_block = local[offset:offset + size]
-        local_keys = Counter(map(metadata_key, local_block))
-        if not size or local_keys != source_keys:
-            raise ValueError(f"Los metadatos del bloque local no coinciden con el grupo {language}.")
-
-        positional_matches = 0
-        for row in local_block:
-            position = int(row["indice_original"])
-            if 0 <= position < len(source):
-                candidate = source[position]
-                positional_matches += (
-                    candidate["language"] == language and metadata_key(candidate) == metadata_key(row)
-                )
-
-        unique_matches = sum(count == 1 for count in local_keys.values())
-        blocks[language] = {
-            "records": size,
-            "unique_metadata_matches": unique_matches,
-            "ambiguous_metadata_matches": size - unique_matches,
-            "matches_at_original_index": positional_matches,
-        }
-        offset += size
-
-    if offset != len(local):
-        raise ValueError("El original local contiene filas fuera de los bloques cotejados.")
+    sample = historical_sample(source)
+    groups = {language: sample.loc[sample["language"] == language] for language in LANGUAGES}
+    expected = pd.concat(groups.values())
+    if expected.index.tolist() != [int(row["indice_original"]) for row in local]:
+        raise ValueError("Los índices o el orden no coinciden con la selección histórica.")
+    for row, values in zip(local, expected[list(METADATA)].itertuples(index=False, name=None), strict=True):
+        if tuple(row[column] for column in METADATA) != values:
+            raise ValueError("Los metadatos no coinciden con la fila de origen seleccionada.")
 
     return {
         "source_rows": len(source),
         "source_languages": dict(Counter(row["language"] for row in source)),
+        "sample_rows": len(sample),
+        "matched_source_records": len(expected),
         "local_rows": len(local),
         "local_languages": dict(Counter(row["language"] for row in local)),
         "local_origin_labels": dict(Counter(row["origen"] for row in local)),
         "metadata_columns": METADATA,
-        "blocks": blocks,
+        "blocks": {language: {"records": len(rows)} for language, rows in groups.items()},
     }
 
 
