@@ -95,6 +95,22 @@ La herramienta verifica ambos SHA-256, repite el orden de la muestra y el
 cotejo de índices y metadatos. Emite solo conteos y nombres de columnas.
 Los CSV y los cruces por fila permanecen fuera de Git.
 
+### Repetir la traducción histórica
+
+Usar una carpeta local nueva con copias verificadas de
+`traducir_dataset_local.py`, del CSV 4k de Kaggle y de `tickets_es.csv`
+(la selección original de 812 registros en español). Preparar en caché
+las dos revisiones de MarianMT indicadas arriba y ejecutar el script con
+esos modelos fijados. La carpeta de ejecución debe estar vacía de
+`tickets_es_conjunto.csv` para que el script no retome un checkpoint.
+
+Al terminar, cotejar los índices, el orden y los metadatos de ambos
+checkpoints. Comparar por separado los campos `subject`, `body` y `answer`
+y calcular el SHA-256 de los bytes de salida.
+Registrar las versiones de Python, pandas, Torch y Transformers, el
+dispositivo, los conteos por campo y si la huella coincide con la original.
+Publicar solo las huellas y los conteos agregados.
+
 ## Licencia y distribución
 
 Los [metadatos vigentes de Kaggle](https://www.kaggle.com/api/v1/datasets/view/tobiasbueck/multilingual-customer-support-tickets)
