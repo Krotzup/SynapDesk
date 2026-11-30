@@ -7,9 +7,9 @@ aparte y el entrenamiento las aplica en memoria, antes de filtrar idioma,
 eliminar duplicados, limitar clases o separar entrenamiento y evaluación.
 La inferencia no carga este archivo ni activa reglas por su existencia.
 
-La [procedencia del dataset](DATASET_PROVENANCE.md) identifica el archivo exacto
-de Hugging Face del que se derivó el original local, su licencia CC BY-NC 4.0 y
-las transformaciones que todavía no pueden reproducirse por registro.
+La ficha de procedencia identifica el archivo de Kaggle cotejado con el
+original local y las transformaciones que todavía no pueden reproducirse
+por registro. [Procedencia del dataset](DATASET_PROVENANCE.md)
 
 ## Criterios `prioridad-impacto-v1`
 
@@ -144,15 +144,13 @@ Estos conteos describen las decisiones registradas; no convierten todos los
 candidatos léxicos de la auditoría en errores ni aprueban una taxonomía nueva.
 
 El par compartible es `tickets_esp_entrenamiento_v1.csv` y
-`tickets_esp_entrenamiento_v1.manifest.json`. La fuente externa está declarada
-bajo CC BY-NC 4.0; al distribuir el derivado se debe atribuirla, enlazar la
-licencia, indicar los cambios y limitar el uso a fines no comerciales. También
-deben revisarse los datos sensibles. Mantenerlo en `ml/data/raw/`, excluido de
-Git; los colaboradores pueden regenerarlo desde el original local y las
-anotaciones versionadas, pero todavía no desde la fuente externa sin reconstruir
-la selección y traducción descritas en [procedencia](DATASET_PROVENANCE.md). No
-hay descarga automática ni credenciales en el repositorio. El frontend no
-consume estos archivos.
+`tickets_esp_entrenamiento_v1.manifest.json`. Antes de distribuir el derivado,
+confirmar las condiciones de la edición cotejada, atribuir la fuente, indicar
+los cambios y revisar los datos sensibles. Mantener el par en `ml/data/raw/`,
+excluido de Git. Los colaboradores pueden regenerarlo con el original local y
+las anotaciones versionadas. La reconstrucción desde la fuente externa requiere
+recuperar el proceso histórico de traducción y ordenación. El frontend no
+consume estos archivos. [Procedencia y licencia](DATASET_PROVENANCE.md)
 
 El lector detecta el manifiesto junto al CSV, verifica nombre, hash y conteos,
 y conserva la procedencia y validación en métricas y artefactos. Si se renombra
