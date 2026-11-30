@@ -58,13 +58,15 @@ regeneraron los asuntos, cuerpos y respuestas de dos registros por idioma.
 Los doce textos coincidieron exactamente con la salida guardada. La prueba
 local usó las revisiones `5bc4493d463cf000c1f0b50f8d56886a392ed4ab` (inglés)
 y `0c0187af74abb222c9d53a672e41dec7dc867b3f` (alemán) de los modelos en caché.
-La copia histórica verifica los bytes de la entrega. El 30-11-2026 se inició
-una corrida desde cero en CPU con el script de Semana 7 y las dos revisiones
-fijadas. El checkpoint de los primeros 160 registros en inglés coincide
-byte a byte con el inicio del CSV histórico. Coinciden los 480 campos de
-texto y todos los índices y metadatos de ese bloque. Su SHA-256 es
-`bd06edb92c87089175d7afb1e15725b8eeccda46fb47cda076782c863391636b`.
-La verificación de la salida completa de 2.239 registros sigue pendiente.
+
+El 30-11-2026 terminó la reproducción completa desde cero en CPU con el
+script de Semana 7 y esas dos revisiones. Se regeneraron **2.239 registros**
+(1.391 en inglés y 848 en alemán) y los **6.717 campos de texto** coincidieron
+con el archivo histórico. El CSV completo coincide byte a byte, incluidos los
+índices, el orden y los metadatos. Ambos archivos tienen SHA-256
+`ade38dba719f54bfd06d3fcd12a4c6ff031887eca5545a98c74fac97b10db11a`.
+El entorno usó Python 3.12.4, pandas 2.3.3, Torch 2.14.0+cpu y
+Transformers 5.17.0.
 
 ### Experimentos de preparación conservados
 
