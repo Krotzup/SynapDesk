@@ -146,10 +146,11 @@ Funciona bien como modelo base para SynapDesk porque:
 - Permite comparar metricas objetivas por salida antes de integrar modelos mas pesados.
 - Es liviano para integrarlo despues en FastAPI sin depender de GPU.
 
+ComplementNB ya se evaluó con las cinco particiones del dataset V2. La [comparación con ComplementNB](CLASSIFIER_EVALUATION.md#comparación-adicional-con-complementnb-sobre-v2) respalda conservar el modelo vigente.
+
 Modelos recomendados para comparar en una siguiente iteracion:
 
 - `LinearSVC` calibrado: suele rendir muy bien en clasificacion de texto, pero requiere calibracion para probabilidades.
-- `ComplementNB`: baseline muy rapido para datasets grandes y desbalanceados.
 - BETO o RoBERTa en espanol: buena opcion cuando el dataset espanol este completo, si las metricas del baseline no alcanzan.
 
 Para el MVP conviene partir por este baseline, medir Macro F1 por `type`, `priority` y `queue`, y recien despues justificar un modelo transformer si mejora lo suficiente frente al costo de complejidad.
