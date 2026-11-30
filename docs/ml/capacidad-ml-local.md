@@ -21,10 +21,14 @@ El perfil combinado ejecuta clasificación y embeddings en cada llamada.
 | Embeddings | 23,12 / 736,55 / 833,68 | 80.047,67 | 9.941,86 | 252,87 / 429,78 | 513,89 / 1.085,46 |
 | Combinado | 22,84 / 754,68 / 855,18 | 10.725,19 + 105.019,40 | 5.355,44 | 135,32 / 209,19 | 392,79 / 615,49 |
 
+**Latencias.** Se ejecutó una sola corrida por perfil. El estado de la caché y
+la carga del equipo pueden variar entre corridas, por lo que estas latencias
+no permiten comparar perfiles. Para compararlos, repetir cada perfil bajo las
+mismas condiciones y reportar la mediana por métrica.
+
 Los embeddings solos y el perfil combinado superan el límite de **512 MB** del
-Web Service Free. Ese plan ofrece **0,1 CPU**. Se ejecutó una corrida por
-perfil con 1 CPU. Las latencias pueden variar por caché y carga del equipo
-entre corridas. El clasificador aislado queda por debajo del límite de memoria.
+Web Service Free. Ese plan ofrece **0,1 CPU**. El clasificador aislado queda
+por debajo del límite de memoria.
 Queda por medir FastAPI completo con sesión, base de datos y carga
 representativa antes de habilitarlo.
 [Planes de cómputo de Render](https://render.com/docs/compute-plans)
@@ -68,6 +72,20 @@ El 29-11-2026 el endpoint de metadatos autenticado devolvió
 de `generateContent` y `countTokens`. La consulta confirmó el acceso al
 modelo mediante la API.
 [Referencia de modelos](https://ai.google.dev/api/models)
+
+Para repetir la consulta de metadatos, cargar la clave del proyecto en la
+variable de entorno `GEMINI_API_KEY` y ejecutar en PowerShell:
+
+```powershell
+if (-not $env:GEMINI_API_KEY) { throw 'Falta GEMINI_API_KEY' }
+$uri = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite'
+Invoke-RestMethod -Uri $uri -Headers @{ 'x-goog-api-key' = $env:GEMINI_API_KEY } |
+    Select-Object name, version, supportedGenerationMethods
+```
+
+Esta solicitud solo obtiene metadatos del modelo. La configuración para generar
+respuestas y los requisitos para enviar datos están en el
+[contrato de recomendaciones RAG](../contratos/recomendaciones-rag-v1.md).
 
 Sigue pendiente medir latencia, tokens y errores de generación con datos
 permitidos. El equipo podrá usar esas mediciones y las cuotas vigentes
