@@ -74,13 +74,36 @@ modelo mediante la API.
 [Referencia de modelos](https://ai.google.dev/api/models)
 
 Para repetir la consulta de metadatos, cargar la clave del proyecto en la
-variable de entorno `GEMINI_API_KEY` y ejecutar en PowerShell:
+variable de entorno `GEMINI_API_KEY`.
+
+En Windows (PowerShell):
 
 ```powershell
 if (-not $env:GEMINI_API_KEY) { throw 'Falta GEMINI_API_KEY' }
 $uri = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite'
 Invoke-RestMethod -Uri $uri -Headers @{ 'x-goog-api-key' = $env:GEMINI_API_KEY } |
     Select-Object name, version, supportedGenerationMethods
+```
+
+En Linux o macOS (Bash o Zsh, con `curl` y `python3`):
+
+```bash
+(
+  : "${GEMINI_API_KEY:?Falta GEMINI_API_KEY}"
+  uri='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite'
+  metadata=$(
+    printf 'x-goog-api-key: %s\n' "$GEMINI_API_KEY" |
+      curl --disable --fail --silent --show-error --header @- "$uri"
+  ) || exit
+  printf '%s\n' "$metadata" | python3 -c '
+import json
+import sys
+
+metadata = json.load(sys.stdin)
+fields = ("name", "version", "supportedGenerationMethods")
+print(json.dumps({field: metadata[field] for field in fields if field in metadata}, indent=2))
+'
+)
 ```
 
 Esta solicitud solo obtiene metadatos del modelo. La configuración para generar
