@@ -58,9 +58,13 @@ regeneraron los asuntos, cuerpos y respuestas de dos registros por idioma.
 Los doce textos coincidieron exactamente con la salida guardada. La prueba
 local usó las revisiones `5bc4493d463cf000c1f0b50f8d56886a392ed4ab` (inglés)
 y `0c0187af74abb222c9d53a672e41dec7dc867b3f` (alemán) de los modelos en caché.
-La copia histórica verifica los bytes de la entrega. Sigue pendiente una
-corrida completa de traducción desde cero para comparar su salida con esa
-huella.
+La copia histórica verifica los bytes de la entrega. El 30-11-2026 se inició
+una corrida desde cero en CPU con el script de Semana 7 y las dos revisiones
+fijadas. El checkpoint de los primeros 160 registros en inglés coincide
+byte a byte con el inicio del CSV histórico. Coinciden los 480 campos de
+texto y todos los índices y metadatos de ese bloque. Su SHA-256 es
+`bd06edb92c87089175d7afb1e15725b8eeccda46fb47cda076782c863391636b`.
+La verificación de la salida completa de 2.239 registros sigue pendiente.
 
 ### Experimentos de preparación conservados
 
