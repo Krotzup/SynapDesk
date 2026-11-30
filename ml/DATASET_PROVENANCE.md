@@ -113,15 +113,21 @@ Publicar solo las huellas y los conteos agregados.
 
 ## Licencia y distribución
 
-Los [metadatos vigentes de Kaggle](https://www.kaggle.com/api/v1/datasets/view/tobiasbueck/multilingual-customer-support-tickets)
-declaran [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) para la
-ficha del dataset. La ficha consultada identifica la versión 14 como última
-versión. [Hugging Face](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets)
+La versión 8 de Kaggle figura con [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+en el registro oficial de versiones de
+[Meta Kaggle, edición 2413](https://www.kaggle.com/datasets/kaggle/meta-kaggle/versions/2413?select=DatasetVersions.csv).
+La fila de `DatasetVersions.csv` identifica `DatasetId=5268504`,
+`Id=10323677`, `DatasourceVersionId=10629857`, `VersionNumber=8` y fecha
+de creación 2024-12-29. El identificador `10323677` coincide con el del
+ZIP de la [descarga oficial de la versión 8](https://www.kaggle.com/api/v1/datasets/download/tobiasbueck/multilingual-customer-support-tickets?datasetVersionNumber=8).
+La fila registra 6.873.542 bytes sin comprimir, la longitud del CSV cotejado.
+
+La [ficha vigente de Kaggle](https://api.kaggle.com/v1/datasets/view/tobiasbueck/multilingual-customer-support-tickets)
+también declara CC BY 4.0. [Hugging Face](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets)
 declara [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) para
 su propia publicación.
 
-Antes de redistribuir el derivado local, confirmar las condiciones aplicables
-a la edición cotejada, acreditar la fuente, indicar las modificaciones y
-revisar los datos sensibles. Para identificar el origen, registrar a Tobias
-Bueck, el enlace a la versión 8 de Kaggle y el nombre del CSV 4k. Mantener los
-datos y derivados fuera de Git.
+Antes de redistribuir el derivado local, acreditar a Tobias Bueck con el
+enlace a la versión 8 de Kaggle y el nombre del CSV 4k, identificar la
+licencia CC BY 4.0, indicar las modificaciones y revisar los datos
+sensibles. Mantener los datos y derivados fuera de Git.
