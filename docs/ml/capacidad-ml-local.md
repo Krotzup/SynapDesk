@@ -53,18 +53,18 @@ python -m herramientas.medir_capacidad_ml combined --artifact "$ARTEFACTO" --sha
 
 ## Acceso y cuotas de Gemini
 
-América aportó las cifras que mostraba Google AI Studio para el proyecto
-de SynapDesk el **17-11-2026**, con el plan **Free** y el modelo
-`gemini-3.5-flash-lite`.
+América confirmó en Google AI Studio que el proyecto **SynapDesk Gemini**
+figuraba en el nivel **Free** el **30-11-2026**. Los límites observados para
+`gemini-3.5-flash-lite` coinciden con el registro del **17-11-2026**.
 
-| Cuota | Uso mostrado | Límite del proyecto |
+| Cuota | Uso máximo mostrado en los últimos 28 días | Límite al 30-11-2026 |
 | --- | ---: | ---: |
 | Solicitudes por minuto (RPM) | 10 | 15 |
 | Tokens de entrada por minuto (TPM) | 7,61 mil | 250.000 |
 | Solicitudes por día (RPD) | 30 | 500 |
 
-AI Studio muestra los límites por proyecto. Confirmar el plan y las cuotas
-vigentes antes de la prueba de generación.
+AI Studio muestra los límites por proyecto. Volver a consultarlos al
+programar la prueba de generación.
 [Límites de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits)
 
 El 29-11-2026 el endpoint de metadatos autenticado devolvió
