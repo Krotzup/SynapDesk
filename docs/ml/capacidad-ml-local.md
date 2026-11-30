@@ -87,6 +87,18 @@ Esta solicitud solo obtiene metadatos del modelo. La configuración para generar
 respuestas y los requisitos para enviar datos están en el
 [contrato de recomendaciones RAG](../contratos/recomendaciones-rag-v1.md).
 
-Sigue pendiente medir latencia, tokens y errores de generación con datos
-permitidos. El equipo podrá usar esas mediciones y las cuotas vigentes
-para fijar los límites globales y por usuario.
+### Prueba puntual de generación
+
+El 30-11-2026 a las 12:28 de Santiago se ejecutó una solicitud al proyecto
+**SynapDesk Gemini** con `gemini-3.5-flash-lite`, el prompt `SYS-RAG-002`
+y el [caso sintético R01](../../ml/prototypes/rag/README.md). Se usó el
+evaluador del piloto con contexto preparado, un tiempo de espera de 30 s
+y sin reintentos.
+
+| Caso | Latencia | Tokens de entrada | Tokens de salida | Tokens totales | Resultado |
+| --- | ---: | ---: | ---: | ---: | --- |
+| R01 | 1,877 s | 372 | 34 | 406 | Borrador con la cita esperada. Cero errores en una solicitud. |
+
+Esta observación verifica que el proyecto puede generar un borrador para
+R01. Para estimar latencias representativas o fijar límites globales y
+por usuario se requiere una muestra más amplia.
