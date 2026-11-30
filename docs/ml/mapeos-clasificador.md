@@ -50,3 +50,22 @@ sin mapeo, que reúnen 1.147 de los 2.237 registros de V2, el detalle mostraría
 propuestas. El backend conserva los valores confirmados del ticket. Felipe
 deberá verificar el catálogo y aprobar las equivalencias del entorno de destino.
 [Contrato de entrega](../contratos/entrega-pendientes-v1.md)
+
+## Cotejo de las áreas propuestas
+
+El pipeline de ML reprodujo los conteos de la tabla con el CSV V2 verificado.
+Los cuatro tipos y las diez colas corresponden al catálogo del modelo.
+En los [tickets de ejemplo](../../frontend/src/mocks/tickets.ts) aparecen
+los nombres `Soporte` e `Infraestructura`. El [modelo de dominio](../arquitectura/modelo-dominio.md#decisiones-pendientes)
+deja por definir los criterios de área y asignación. La
+[persistencia del ticket](../../backend/app/persistencia/modelos/ticket.py)
+guarda el área como texto opcional.
+
+| Cola | Área propuesta | Evidencia en la interfaz de ejemplo | Confirmación pendiente del equipo |
+| --- | --- | --- | --- |
+| `it_support` | Soporte | El área figura en solicitudes de equipamiento y restablecimiento de contraseña. | Por definir si recibe la atención general de TI. |
+| `technical_support` | Soporte | El área figura en un incidente de impresora. | Por definir si el diagnóstico técnico se atiende en Soporte o se deriva a otra área. |
+| `service_outages_and_maintenance` | Infraestructura | El área figura en incidentes de VPN y de un servidor de archivos. | Por definir si esa área responde por caídas y mantenimiento de servicios. |
+
+Las tres equivalencias quedan como propuesta hasta que Felipe y el equipo
+confirmen el nombre operativo de las áreas y su responsabilidad.
