@@ -114,7 +114,7 @@ como `no_apto`.
 
 | Caso | Resultado |
 | --- | --- |
-| RAG-001 | Precisión@3 de 1/3. |
+| RAG-001 | Precisión@3 de 1/3, el máximo con un solo fragmento relevante en este corpus. |
 | RAG-002 | Rango recíproco de 1. |
 | RAG-003 | Recall@5 de 1. |
 | RAG-004 | La recuperación aceptó una consulta sin cobertura y el simulador emitió un borrador. |
@@ -124,13 +124,33 @@ El corte pertenece al corpus sintético y al modelo indicado. Siguen pendientes
 los tickets anonimizados autorizados, la revisión independiente de resultados
 y citas, y la ejecución con Gemini en un proyecto confirmado como gratuito.
 
-Para reproducir el ensayo, preparar el modelo en caché y ejecutar desde la raíz:
+Para preparar la caché, instalar los requisitos semánticos y cargar la revisión
+fijada por el repositorio con acceso a Hugging Face y con las opciones offline
+desactivadas. El modelo y el tokenizador ocupan unos 480 MB en disco.
+
+```bash
+python -m pip install -r ml/requirements-semantic.txt
+python -c "from ml.semantic_retrieval.embeddings import LocalEmbedder; LocalEmbedder()"
+```
+
+Completar la descarga antes de continuar. Con `HF_HUB_OFFLINE=1`, el ensayo falla
+si falta algún archivo en la caché. Ejecutar desde la raíz con el entorno del
+backend activo.
+
+En Windows (PowerShell):
 
 ```powershell
 $env:PYTHONPATH = 'backend;.'
 $env:HF_HUB_OFFLINE = '1'
 $env:TRANSFORMERS_OFFLINE = '1'
 python -m herramientas.ensayar_matriz_rag_local --output artifacts/ensayo-ea3-nuevo.json
+```
+
+En Linux o macOS:
+
+```bash
+PYTHONPATH="backend:." HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+  python -m herramientas.ensayar_matriz_rag_local --output artifacts/ensayo-ea3-nuevo.json
 ```
 
 El informe conserva por separado la calibración, la evaluación de búsqueda
