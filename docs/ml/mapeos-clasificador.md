@@ -41,9 +41,12 @@ CLASSIFIER_CATEGORY_MAPPING={}
 CLASSIFIER_AREA_MAPPING={"it_support":"Soporte","technical_support":"Soporte","service_outages_and_maintenance":"Infraestructura"}
 ```
 
-El adaptador conserva la etiqueta del modelo cuando falta un mapeo y devuelve
-`null` en categoría o área. Para baja confianza seguirá mostrando las
-estimaciones por objetivo mientras el PO evalúa un posible umbral. Los valores
-confirmados del ticket se conservan. Felipe deberá verificar el catálogo y
-aprobar las equivalencias que vaya a usar el entorno de destino.
+El backend conserva el tipo y la cola del modelo en `predictedType` y
+`suggestedQueue`. Devuelve `null` en `predictedCategory` o `predictedArea` cuando
+falta el mapeo y entrega las tres confianzas por objetivo. La interfaz actual
+muestra la confianza de prioridad y omite la cola sugerida. Para las siete colas
+sin mapeo, que reúnen 1.147 de los 2.237 registros de V2, el detalle mostraría
+«Área estimada: Sin correspondencia definida» si se activaran las equivalencias
+propuestas. El backend conserva los valores confirmados del ticket. Felipe
+deberá verificar el catálogo y aprobar las equivalencias del entorno de destino.
 [Contrato de entrega](../contratos/entrega-pendientes-v1.md)
