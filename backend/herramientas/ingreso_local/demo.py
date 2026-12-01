@@ -310,6 +310,7 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
                     credential=servicio.get_secret_value())
                 privado_browser = carpeta / "browser-input.json"
                 escribir(privado_browser, dict(origin=origen, accounts=cuentas, tickets=tickets,
+                    classifierEnabled=classifier, documentsEnabled=documents,
                     ragEnabled=rag, searchEnabled=recuperacion is not None, searchMode="fixture" if search_fixture or rag_fixture else "live",
                     ragMode="fixture" if rag_fixture else "live",
                     ragExpectedOutcome=rag_fixture or rag_expect,
