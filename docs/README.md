@@ -34,4 +34,5 @@ Documentos iniciales:
 - [Matriz MLOps propuesta](ml/matriz-mlops.md)
 - [Evaluación RAG EA3](ml/evaluacion-rag-ea3.md)
 - [Ficha de entrega del clasificador](ml/ficha-clasificador.md)
+- [Propuesta de mapeos del clasificador](ml/mapeos-clasificador.md)
 - [Verificación y ratificaciones del PR #60](gestion/verificacion-pr60.md)
