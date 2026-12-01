@@ -50,6 +50,25 @@ def escribir(path, value):
     path.chmod(0o600)
 
 
+def version_checkout(carpeta: Path) -> dict[str, str | bool | None]:
+    """Registra el commit y si hay cambios sin copiar las rutas ni el diff."""
+    git = ["git", "--no-optional-locks", "-C", str(carpeta)]
+    try:
+        commit = subprocess.run(
+            [*git, "rev-parse", "--verify", "HEAD"], capture_output=True, timeout=5, check=True,
+        ).stdout.decode("ascii").strip()
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": None, "dirty": None}
+    try:
+        estado = subprocess.run(
+            [*git, "status", "--porcelain", "--untracked-files=normal"],
+            capture_output=True, timeout=5, check=True,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": commit, "dirty": None}
+    return {"commit": commit, "dirty": bool(estado)}
+
+
 def responder_checkpoint(path, value):
     # Edge sondea este archivo. Publicarlo después de cerrar la escritura evita
     # que lea JSON vacío o parcial entre truncado y flush, también en Windows.
@@ -166,7 +185,10 @@ def next_local(frontend, carpeta, control, evidencia, ocultos):
 
 
 def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = False,
-             rag_fixture: str | None = None, rag_expect: str = "draft", search: bool = False, search_fixture: bool = False):
+             rag_fixture: str | None = None, rag_expect: str = "draft", search: bool = False,
+             search_fixture: bool = False, classifier: bool = False, documents: bool = False):
+    if documents and (search or rag):
+        raise ValueError("Ensaya la carga de documentos por separado de la búsqueda y RAG.")
     if search_fixture and (not search or rag):
         raise ValueError("El fixture de búsqueda requiere --search y no se combina con --rag.")
     if (rag_fixture is not None and (not rag or rag_fixture not in {"draft", "abstention"})
@@ -176,16 +198,14 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
         raise ValueError("El reporte ya existe; conservar evidencia anterior.")
     if driver is not None and not driver.is_file():
         raise ValueError("El driver de navegador no existe o no es un archivo.")
+    evidencia = dict(
+        checkouts={"backend": version_checkout(BACKEND), "frontend": version_checkout(frontend)},
+        production_enabled=False,
+        browser_verified=False, rag_enabled=rag, search_requested=search,
+        classifier_enabled=classifier, documents_enabled=documents,
+        search_mode="fixture" if search_fixture or rag_fixture else "live" if search or rag else "disabled")
     carpeta = BACKEND / (".arnes-auth07d2-" + uuid4().hex)
     carpeta.mkdir()
-    evidencia = dict(task="SYNAPDESK-MVP12B-RESOLVE-PR52-REVIEW",
-        source_sha="9271d90ad812f62b95c93aa2dfc87d3aa071aaed",
-        logout_sha="c81367aae9a7213581afb02f69976e91ba39a5a0",
-        reconciliation_sha="9c13277635e3e0838c46a05b863a502cd2ec7fef",
-        main_merge_sha="800a723034279c12ff0e26b970d7b554fe50d151",
-        production_enabled=False, base_main="4acec0992b246ed78898c06d1007a626230e51cc",
-        browser_verified=False, rag_enabled=rag, search_requested=search,
-        search_mode="fixture" if search_fixture or rag_fixture else "live" if search or rag else "disabled")
     fuentes = [BACKEND / p for p in (
         "app/api/adaptadores_auth.py", "app/api/adaptadores_tickets.py",
         "app/tickets/servicio.py", "app/tickets/repositorio.py",
@@ -212,17 +232,36 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
             servicio, clave = credencial(), SecretBytes(secrets.token_bytes(32))
             audiencia = uuid4().hex
             datos = seleccionar_configuracion_bd("testing").model_dump()
+            privada = Configuracion().model_dump()
             datos.update({k: v for k, v in configuracion_login().model_dump().items() if k.startswith("auth_")})
+            datos.update({k: privada[k] for k in (
+                "classifier_model_path", "classifier_model_sha256", "classifier_category_mapping",
+                "classifier_area_mapping", "search_relevance_profile", "search_session_cookie_name",
+                "synapdesk_semantic_database_url", "gemini_api_key", "rag_timeout_seconds",
+                "rag_max_context_chunks", "rag_external_data_approved",
+            )})
             datos.update(postgres_db=nombre, auth_intermediario=politica([servicio]),
                 auth_origenes_permitidos=[origen], auth_proxies_autorizados=["127.0.0.1/32"],
-                auth_cookie_profile="local", rag_enabled=rag, documents_enabled=False,
+                auth_cookie_profile="local", rag_enabled=rag, search_enabled=search or rag,
+                classifier_enabled=classifier, documents_enabled=documents,
                 application_public_origin=origen,
                 rag_public_origin=origen if rag else None)
-            if search:
-                datos.update(search_enabled=True)
             if rag_fixture:
-                datos.update(search_enabled=True, gemini_api_key=SecretStr("proveedor-sintetico-sin-egress"),
+                datos.update(gemini_api_key=SecretStr("proveedor-sintetico-sin-egress"),
                              rag_external_data_approved=True)
+            if classifier or documents or rag or (search and not search_fixture):
+                sys.path.insert(0, str(BACKEND.parent))
+                recursos.callback(sys.path.pop, 0)
+            if documents:
+                import psycopg
+                from ml.semantic_retrieval.repository import init_schema
+
+                evidencia["documents_database"] = {}
+                motor_documentos, _ = recursos.enter_context(base_propia(carpeta, evidencia["documents_database"]))
+                url_documentos = motor_documentos.url.set(drivername="postgresql").render_as_string(hide_password=False)
+                with psycopg.connect(url_documentos, connect_timeout=5) as conexion:
+                    init_schema(conexion)
+                datos["synapdesk_semantic_database_url"] = SecretStr(url_documentos)
             config = Configuracion(_env_file=None, **datos)
             assert config.app_env == "testing"
             if rag and (not config.search_enabled or not config.gemini_api_key or
@@ -233,14 +272,12 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
                 nombre_sesion="synapdesk_session_dev", nombre_contexto="synapdesk_csrf_context_dev")
             verificador = VerificadorIngresoLocal(config, clave, audiencia, ventana_segundos=30, capacidad_nonces=2048)
             if rag:
-                sys.path.insert(0, str(BACKEND.parent))
                 recuperacion = recursos.enter_context(preparar_rag(config, rag_fixture, evidencia))
             elif search_fixture:
                 from herramientas.ingreso_local.rag_ensayo import RecuperacionSintetica
                 recuperacion = RecuperacionSintetica()
                 evidencia["search_mode"] = "fixture"
             elif search:
-                sys.path.insert(0, str(BACKEND.parent))
                 from app.recuperacion.servicio import ServicioRecuperacion
                 recuperacion = ServicioRecuperacion(config)
                 evidencia["search_mode"] = "live"
@@ -248,6 +285,8 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
                 recuperacion = None
             app = crear_aplicacion_local(config, motor, perfil, verificador, capacidad_argon2=1,
                 max_cuerpo_bytes=65536, recuperacion=recuperacion)
+            if classifier and app.state.clasificacion is None:
+                raise ValueError("No se cargó el clasificador. Comprueba el artefacto, su SHA-256 y las dependencias.")
             cuentas, tickets = [], []
             with Session(motor) as db, transaccion_seguridad(db):
                 for rol in ("agent", "admin"):
@@ -287,6 +326,7 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
                     credential=servicio.get_secret_value())
                 privado_browser = carpeta / "browser-input.json"
                 escribir(privado_browser, dict(origin=origen, accounts=cuentas, tickets=tickets,
+                    classifierEnabled=classifier, documentsEnabled=documents,
                     ragEnabled=rag, searchEnabled=recuperacion is not None, searchMode="fixture" if search_fixture or rag_fixture else "live",
                     ragMode="fixture" if rag_fixture else "live",
                     ragExpectedOutcome=rag_fixture or rag_expect,
@@ -378,6 +418,8 @@ def main():
     parser.add_argument("--frontend", type=Path, required=True)
     parser.add_argument("--reporte", type=Path, required=True)
     parser.add_argument("--browser-driver", type=Path)
+    parser.add_argument("--classifier", action="store_true", help="Carga el artefacto de clasificación fijado por SHA-256.")
+    parser.add_argument("--documents", action="store_true", help="Activa la carga en una base semántica temporal propia.")
     parser.add_argument("--search", action="store_true", help="Activa búsqueda protegida sin requerir Gemini.")
     parser.add_argument("--search-fixture", action="store_true", help="Con --search: recuperación sintética, sesión y CSRF reales.")
     parser.add_argument("--rag", action="store_true", help="Activa recomendaciones solo en este ensayo aislado.")
@@ -395,7 +437,8 @@ def main():
                 os.environ.setdefault(nombre, valor)
     result = ejecutar(args.frontend.resolve(), args.reporte.resolve(),
         args.browser_driver.resolve() if args.browser_driver else None, rag=args.rag,
-        rag_fixture=args.rag_fixture, rag_expect=args.rag_expect, search=args.search, search_fixture=args.search_fixture)
+        rag_fixture=args.rag_fixture, rag_expect=args.rag_expect, search=args.search, search_fixture=args.search_fixture,
+        classifier=args.classifier, documents=args.documents)
     print(json.dumps({k: result.get(k) for k in ("browser_verified", "persisted_sessions_from_http",
         "persisted_tickets", "database_deleted", "next_stopped", "fastapi_stopped", "temporary_deleted")}))
 

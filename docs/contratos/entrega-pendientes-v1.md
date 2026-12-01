@@ -41,13 +41,14 @@ parte antes del merge. No se atribuye aprobación al equipo sin evidencia.
 
 ### Perfil de demo
 
-El lanzador `ingreso_local/demo.py` fija `DOCUMENTS_ENABLED=false`, incluso si
-el entorno heredado lo activa. Las páginas y rutas de gestión ya pueden atravesar
-el ingreso de testing, pero las escrituras documentales permanecen cerradas en
-esa demo para conservar el perfil V2. Un ensayo separado de carga debe configurar
-el origen, indexador y base semántica propios. Para habilitar gestión documental
-durante una demo futura, el equipo debe nombrar operador y ventana de
-recalibración; no se recalibra ni se reutiliza un umbral automáticamente.
+El [lanzador local](../../backend/herramientas/ingreso_local/README.md#grabación-local-por-función)
+habilita la carga con `--documents`. Este modo crea una base semántica temporal
+y se ejecuta por separado de búsqueda y RAG para preservar el perfil V2. Para
+el video, se preparan e indexan los documentos antes de grabar y se muestra el
+listado y el detalle en esa misma ejecución. La demo habitual conserva las
+escrituras documentales cerradas, incluso si el
+entorno heredado las activa. Para habilitar la gestión sobre el corpus de
+referencia, el equipo debe nombrar operador y ventana de recalibración.
 
 El sello de ingreso local ahora se exige también para documentos y predicciones
 antes de su autorización de sesión/CSRF; SSR permite únicamente las nuevas

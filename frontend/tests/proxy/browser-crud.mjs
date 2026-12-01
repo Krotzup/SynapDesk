@@ -222,6 +222,22 @@ try {
     result.tickets.push({ role, id: ticket.id, title, status: ticket.status });
     await page.getByRole("heading", { name: ticket.title, exact: true }).waitFor();
     check(role + "_detail_navigation", new URL(page.url()).pathname === "/tickets/" + ticket.id);
+    if (config.classifierEnabled) {
+      stage = role + "_classifier";
+      const panel = page.getByRole("region", { name: "Clasificación estimada · Predicción IA" });
+      await panel.getByText(/Probabilidad del modelo para prioridad: \d+(\.\d+)? %/).waitFor();
+      const prediction = await browserRequest(
+        page,
+        "/api/v1/tickets/" + ticket.id + "/prediction",
+        "GET"
+      );
+      check(
+        role + "_classifier_prediction",
+        prediction.status === 200 &&
+          ["low", "medium", "high"].includes(prediction.data.predictedPriority) &&
+          Number.isFinite(prediction.data.confidences?.priority)
+      );
+    }
     stage = role + "_list_detail";
     await page.getByRole("link", { name: "← Volver a tickets", exact: true }).click();
     await page.getByRole("link", { name: title, exact: true }).first().waitFor();
@@ -250,6 +266,27 @@ try {
     await page.getByRole("link", { name: title, exact: true }).first().click();
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     check(role + "_detail_browser", await page.getByText(description, { exact: true }).isVisible());
+    if (config.documentsEnabled && role === "admin") {
+      stage = "admin_document_upload";
+      await page.goto(config.origin + "/documentos", { waitUntil: "domcontentloaded" });
+      const documentTitle = "Documento sintético " + randomUUID();
+      await page.getByLabel("Título", { exact: true }).fill(documentTitle);
+      await page.getByLabel("Archivo", { exact: true }).setInputFiles({
+        name: "prueba.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("Guía ficticia para comprobar la carga y la indexación."),
+      });
+      const uploadResponse = responseFor(page, "/api/v1/documents", "POST");
+      await page.getByRole("button", { name: "Subir e indexar", exact: true }).click();
+      const uploaded = await uploadResponse;
+      check("admin_document_upload_http201", uploaded.status() === 201);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      const documentLink = page.getByRole("link", { name: documentTitle, exact: true });
+      await documentLink.filter({ visible: true }).waitFor();
+      check("admin_document_visible_after_reload", true);
+      await page.goto(config.origin + "/tickets/" + ticket.id, { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    }
     if (config.ragEnabled) {
       await page.getByText("Aún no hay recomendaciones para este ticket.").waitFor();
       check(role + "_recommendations_loaded", true);

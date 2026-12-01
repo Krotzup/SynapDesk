@@ -138,7 +138,7 @@ una recomendación real.
 ### Recorrido con recuperación V2 y Gemini reales
 
 Usar `--rag` sin `--rag-fixture`, con las opciones de recuperación y la aprobación
-externa explícitamente configuradas. `SEARCH_ENABLED`, `SEARCH_RELEVANCE_PROFILE`,
+externa explícitamente configuradas. `SEARCH_RELEVANCE_PROFILE`,
 la conexión semántica, `GEMINI_API_KEY` y `RAG_EXTERNAL_DATA_APPROVED` deben estar
 preparados; los fixtures no los habilitan para ejecuciones posteriores.
 
@@ -168,3 +168,81 @@ publicar la respuesta se tolera hasta dos segundos, sin repetir operaciones SQL.
 ## Búsqueda sin Gemini
 
 El [recorrido HU07](../../../docs/gestion/busqueda-ensayo-protegido.md) agrega `--search` y `--search-fixture`, con sesión/CSRF reales y una base de testing exclusiva. No cambia la política de relevancia.
+
+## Grabación local por función
+
+La presentación ante la comisión se graba desde el ensayo local. Render queda
+fuera de esta entrega. El ensayo conserva los permisos de agente y administrador,
+las sesiones y la protección CSRF de las operaciones protegidas.
+
+Desde `backend`, usa el comando base y añade las opciones de cada toma. Usa un
+archivo de reporte nuevo en cada ejecución. El lanzador entrega una URL local y
+un archivo temporal con las cuentas de prueba para entrar en el navegador.
+
+```powershell
+python -m herramientas.ingreso_local.demo --frontend ../frontend --reporte ../artifacts/demo-video.json --env-file ../.env
+```
+
+| Toma | Opción | Qué comprobar en pantalla |
+| --- | --- | --- |
+| HU01, HU03, HU04, HU10 | Comando base | Inicio de sesión, alta de un ticket, cambio de estado y métricas. |
+| HU05 | `--classifier` | Crear un ticket ficticio y mostrar la predicción y el porcentaje de prioridad sin aplicar un umbral. |
+| HU07 | `--search` | Ejecutar una consulta con resultados relevantes y abrir sus fuentes. Mostrar también una consulta sin evidencia suficiente si el ensayo la confirma. |
+| HU08 y HU09 | `--rag` | Generar y revisar una recomendación con citas para un ticket sintético. Aceptarla, recargar y comprobar que persiste la revisión y se mantiene el estado del ticket. |
+| HU06 | `--documents` | En Base de Conocimientos, mostrar el listado y el detalle de un documento preparado e indexado antes de grabar. |
+
+Para HU05, configura de forma privada `CLASSIFIER_MODEL_PATH` y
+`CLASSIFIER_MODEL_SHA256` con el artefacto cotejado del #73, versión
+`20261129222637`. El lanzador interrumpe la ejecución si el modelo solicitado
+no carga. Comprueba que la predicción persiste y que se conservan los campos
+del ticket. Usa solo los mapeos ratificados del #71 en el archivo privado.
+
+```dotenv
+CLASSIFIER_CATEGORY_MAPPING={}
+CLASSIFIER_AREA_MAPPING={"it_support":"Soporte","technical_support":"Soporte","service_outages_and_maintenance":"Infraestructura"}
+```
+
+Las demás colas quedan sin área asignada. Con el mapeo de categorías vacío,
+`predictedCategory` queda en `null` y se muestra el tipo sugerido.
+
+Para HU07, usa un perfil V2 con el umbral **0,4982 aprobado para la demo** y
+conserva el modelo de embeddings y la revisión del corpus con los que se
+evaluó. Usa `SEARCH_RELEVANCE_PROFILE` y una conexión semántica de ensayo
+separada. La búsqueda valida que el perfil corresponda al corpus indexado.
+
+Para HU08 y HU09, la autorización de Gemini real se limita al nivel gratuito
+con tickets sintéticos y documentación pública autorizada. Excluye datos
+personales, credenciales y datos internos identificables. Configura
+`GEMINI_API_KEY` y `RAG_EXTERNAL_DATA_APPROVED=true` en el archivo privado.
+Conserva las fuentes y pide a una persona que revise cada recomendación.
+Si el proveedor falla o se agota la cuota, verifica que la gestión de tickets
+continúa y registra el fallo en el ensayo.
+
+`--search --search-fixture` y `--rag --rag-fixture draft` son recorridos
+sintéticos para comprobar la integración. Identifica el modo en la evidencia.
+Antes del video, valida los recorridos con el perfil y el proveedor reales
+sobre la versión integrada.
+
+Mantén credenciales, artefactos privados, reportes y capturas fuera de Git.
+Los reportes registran en `checkouts` el commit de backend y frontend y si
+había cambios locales al arrancar. `null` indica que Git no pudo proporcionar
+el dato. Usa copias limpias para atribuir el ensayo a un commit y conserva
+las huellas de archivos que registra el reporte.
+
+### Toma de gestión documental (HU06)
+
+1. **Antes de grabar**, instala las dependencias de recuperación y prepara el
+   modelo de embeddings. Inicia una toma independiente con `--documents` y un
+   reporte nuevo. El lanzador crea una base semántica temporal para esta toma.
+2. Entra como administrador. En **Base de Conocimientos**, agrega con la
+   grabación detenida al menos un documento ficticio `.txt` o `.md` en UTF-8
+   de hasta 64 KiB. Espera a que termine la indexación, recarga el listado y
+   abre la ficha del documento para verificarla.
+3. **Durante la grabación**, muestra el listado y abre la ficha del documento.
+   Mantén el entorno abierto entre la preparación y la toma, porque al cerrar
+   el lanzador se elimina la base temporal. Deja las cargas y retiros fuera
+   del video.
+
+Graba la búsqueda y RAG en otra ejecución, con el corpus y el perfil de
+relevancia correspondientes. La preparación de HU06 usa su propia base y
+preserva el corpus de búsqueda de esas tomas.
