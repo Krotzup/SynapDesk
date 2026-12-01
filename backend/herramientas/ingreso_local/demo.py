@@ -50,6 +50,25 @@ def escribir(path, value):
     path.chmod(0o600)
 
 
+def version_checkout(carpeta: Path) -> dict[str, str | bool | None]:
+    """Registra el commit y si hay cambios sin copiar las rutas ni el diff."""
+    git = ["git", "--no-optional-locks", "-C", str(carpeta)]
+    try:
+        commit = subprocess.run(
+            [*git, "rev-parse", "--verify", "HEAD"], capture_output=True, timeout=5, check=True,
+        ).stdout.decode("ascii").strip()
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": None, "dirty": None}
+    try:
+        estado = subprocess.run(
+            [*git, "status", "--porcelain", "--untracked-files=normal"],
+            capture_output=True, timeout=5, check=True,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {"commit": commit, "dirty": None}
+    return {"commit": commit, "dirty": bool(estado)}
+
+
 def responder_checkpoint(path, value):
     # Edge sondea este archivo. Publicarlo después de cerrar la escritura evita
     # que lea JSON vacío o parcial entre truncado y flush, también en Windows.
@@ -179,17 +198,14 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
         raise ValueError("El reporte ya existe; conservar evidencia anterior.")
     if driver is not None and not driver.is_file():
         raise ValueError("El driver de navegador no existe o no es un archivo.")
-    carpeta = BACKEND / (".arnes-auth07d2-" + uuid4().hex)
-    carpeta.mkdir()
-    evidencia = dict(task="SYNAPDESK-MVP12B-RESOLVE-PR52-REVIEW",
-        source_sha="9271d90ad812f62b95c93aa2dfc87d3aa071aaed",
-        logout_sha="c81367aae9a7213581afb02f69976e91ba39a5a0",
-        reconciliation_sha="9c13277635e3e0838c46a05b863a502cd2ec7fef",
-        main_merge_sha="800a723034279c12ff0e26b970d7b554fe50d151",
-        production_enabled=False, base_main="4acec0992b246ed78898c06d1007a626230e51cc",
+    evidencia = dict(
+        checkouts={"backend": version_checkout(BACKEND), "frontend": version_checkout(frontend)},
+        production_enabled=False,
         browser_verified=False, rag_enabled=rag, search_requested=search,
         classifier_enabled=classifier, documents_enabled=documents,
         search_mode="fixture" if search_fixture or rag_fixture else "live" if search or rag else "disabled")
+    carpeta = BACKEND / (".arnes-auth07d2-" + uuid4().hex)
+    carpeta.mkdir()
     fuentes = [BACKEND / p for p in (
         "app/api/adaptadores_auth.py", "app/api/adaptadores_tickets.py",
         "app/tickets/servicio.py", "app/tickets/repositorio.py",
