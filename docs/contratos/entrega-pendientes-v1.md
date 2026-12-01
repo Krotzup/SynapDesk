@@ -43,8 +43,10 @@ parte antes del merge. No se atribuye aprobación al equipo sin evidencia.
 
 El [lanzador local](../../backend/herramientas/ingreso_local/README.md#grabación-local-por-función)
 habilita la carga con `--documents`. Este modo crea una base semántica temporal
-y se ejecuta por separado de búsqueda y RAG para preservar el perfil V2. La
-demo habitual conserva las escrituras documentales cerradas, incluso si el
+y se ejecuta por separado de búsqueda y RAG para preservar el perfil V2. Para
+el video, se preparan e indexan los documentos antes de grabar y se muestra el
+listado y el detalle en esa misma ejecución. La demo habitual conserva las
+escrituras documentales cerradas, incluso si el
 entorno heredado las activa. Para habilitar la gestión sobre el corpus de
 referencia, el equipo debe nombrar operador y ventana de recalibración.
 

@@ -185,7 +185,7 @@ python -m herramientas.ingreso_local.demo --frontend ../frontend --reporte ../ar
 | HU05 | `--classifier` | Crear un ticket ficticio y mostrar la predicción y el porcentaje de prioridad sin aplicar un umbral. |
 | HU07 | `--search --search-fixture` | Buscar el caso sintético de DNS y abrir sus fuentes. Para ensayar el umbral V2 con el corpus asociado, usar `--search` y el perfil local de ese corpus tras D5. |
 | HU08 y HU09 | `--rag --rag-fixture draft` | Generar un borrador sintético con citas, revisarlo y comprobar que aceptar el borrador conserva el estado del ticket. Identificar el proveedor simulado al grabar. |
-| HU06 | `--documents` | Como administrador, subir un `.txt` o `.md` ficticio en UTF-8 de hasta 64 KiB y comprobar que aparece en el listado. |
+| HU06 | `--documents` | En Base de Conocimientos, mostrar el listado y el detalle de un documento preparado e indexado antes de grabar. |
 
 Para HU05, configura de forma privada `CLASSIFIER_MODEL_PATH` y
 `CLASSIFIER_MODEL_SHA256` con el artefacto cotejado del #73. Los mapeos se
@@ -193,14 +193,26 @@ configuran con `CLASSIFIER_CATEGORY_MAPPING` y `CLASSIFIER_AREA_MAPPING` una
 vez ratificados. El lanzador interrumpe la ejecución si el modelo solicitado
 no carga.
 
-Para HU06, instala las dependencias de recuperación y prepara el modelo de
-embeddings original antes de grabar. El lanzador crea y elimina una segunda
-base local de testing para los documentos. La carga se graba por separado de
-búsqueda y RAG y utiliza documentos ficticios. Tras D9 quedarán a cargo de la
-persona designada la recalibración y su comprobación con el perfil aplicable.
-
 Para la toma con Gemini real, el equipo debe acordar los datos permitidos,
 el criterio de revisión y la matriz RAG (D6 y D7). Una vez acordados, usa
 `--rag` con recuperación V2 y configura la aprobación y la clave en el
 archivo privado. El modo sintético prescinde de la clave y no consume cuota.
 Render depende de D1 y se gestiona fuera del lanzador.
+
+### Toma de gestión documental (HU06)
+
+1. **Antes de grabar**, instala las dependencias de recuperación y prepara el
+   modelo de embeddings. Inicia una toma independiente con `--documents` y un
+   reporte nuevo. El lanzador crea una base semántica temporal para esta toma.
+2. Entra como administrador. En **Base de Conocimientos**, agrega con la
+   grabación detenida al menos un documento ficticio `.txt` o `.md` en UTF-8
+   de hasta 64 KiB. Espera a que termine la indexación, recarga el listado y
+   abre la ficha del documento para verificarla.
+3. **Durante la grabación**, muestra el listado y abre la ficha del documento.
+   Mantén el entorno abierto entre la preparación y la toma, porque al cerrar
+   el lanzador se elimina la base temporal. Deja las cargas y retiros fuera
+   del video.
+
+Graba la búsqueda y RAG en otra ejecución, con el corpus y el perfil de
+relevancia correspondientes. La preparación de HU06 usa su propia base y
+preserva el corpus de búsqueda de esas tomas.
