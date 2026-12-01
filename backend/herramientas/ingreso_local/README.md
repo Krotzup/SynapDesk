@@ -168,3 +168,39 @@ publicar la respuesta se tolera hasta dos segundos, sin repetir operaciones SQL.
 ## Búsqueda sin Gemini
 
 El [recorrido HU07](../../../docs/gestion/busqueda-ensayo-protegido.md) agrega `--search` y `--search-fixture`, con sesión/CSRF reales y una base de testing exclusiva. No cambia la política de relevancia.
+
+## Grabación local por función
+
+Desde `backend`, usa el comando base y añade las opciones de cada toma. Usa un
+archivo de reporte nuevo en cada ejecución. El lanzador entrega una URL local y
+un archivo temporal con las cuentas de prueba para entrar en el navegador.
+
+```powershell
+python -m herramientas.ingreso_local.demo --frontend ../frontend --reporte ../artifacts/demo-video.json --env-file ../.env
+```
+
+| Toma | Opción | Qué comprobar en pantalla |
+| --- | --- | --- |
+| HU01, HU03, HU04, HU10 | Comando base | Inicio de sesión, alta de un ticket, cambio de estado y métricas. |
+| HU05 | `--classifier` | Crear un ticket ficticio y mostrar la predicción y el porcentaje de prioridad sin aplicar un umbral. |
+| HU07 | `--search --search-fixture` | Buscar el caso sintético de DNS y abrir sus fuentes. Para ensayar el umbral V2 con el corpus asociado, usar `--search` y el perfil local de ese corpus tras D5. |
+| HU08 y HU09 | `--rag --rag-fixture draft` | Generar un borrador sintético con citas, revisarlo y comprobar que aceptar el borrador conserva el estado del ticket. Identificar el proveedor simulado al grabar. |
+| HU06 | `--documents` | Como administrador, subir un `.txt` o `.md` ficticio en UTF-8 de hasta 64 KiB y comprobar que aparece en el listado. |
+
+Para HU05, configura de forma privada `CLASSIFIER_MODEL_PATH` y
+`CLASSIFIER_MODEL_SHA256` con el artefacto cotejado del #73. Los mapeos se
+configuran con `CLASSIFIER_CATEGORY_MAPPING` y `CLASSIFIER_AREA_MAPPING` una
+vez ratificados. El lanzador interrumpe la ejecución si el modelo solicitado
+no carga.
+
+Para HU06, instala las dependencias de recuperación y prepara el modelo de
+embeddings original antes de grabar. El lanzador crea y elimina una segunda
+base local de testing para los documentos. La carga se graba por separado de
+búsqueda y RAG y utiliza documentos ficticios. Tras D9 quedarán a cargo de la
+persona designada la recalibración y su comprobación con el perfil aplicable.
+
+Para la toma con Gemini real, el equipo debe acordar los datos permitidos,
+el criterio de revisión y la matriz RAG (D6 y D7). Una vez acordados, usa
+`--rag` con recuperación V2 y configura la aprobación y la clave en el
+archivo privado. El modo sintético prescinde de la clave y no consume cuota.
+Render depende de D1 y se gestiona fuera del lanzador.
