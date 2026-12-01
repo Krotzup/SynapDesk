@@ -2,21 +2,22 @@
 
 ## Estado y referencia
 
-**Provisional — propuesta de integración pendiente de aprobación.**
+**Comportamiento del clasificador ratificado para la demostración local. La revisión formal de esta actualización documental sigue pendiente.**
 
-Actualización del 30 de noviembre de 2026: existe un adaptador optativo con
+Desde el [PR #60](https://github.com/Krotzup/SynapDesk/pull/60) existe un adaptador optativo con
 carga por proceso, predicción persistente y representación en el detalle.
 La [integración de pendientes](entrega-pendientes-v1.md#clasificación) especifica
 rutas, activación, probabilidades por objetivo y mapeos explícitos. El
 [artefacto V2](../ml/ficha-clasificador.md#candidato-verificado-en-testing-local)
-está acreditado en testing local. El [cotejo de las diez decisiones](#decisiones-pendientes-y-bloqueos)
+está acreditado en testing local. El [cotejo de las diez decisiones](#estado-de-las-diez-decisiones)
 registra la evidencia vigente y las decisiones del equipo.
 
 El clasificador del [PR #13](https://github.com/Krotzup/SynapDesk/pull/13) se incorporó a `main` mediante `0d37072`; el [contrato documental #14](https://github.com/Krotzup/SynapDesk/pull/14), mediante `55fb431`. La revisión inicial del 29 de octubre de 2026 describía `5c99424`. Esta actualización del 5 de noviembre distingue el código integrado de las opciones experimentales de la rama de mejoras del clasificador.
 
-Las propuestas de la revisión inicial se conservan como antecedente. El
-cotejo de cierre identifica qué parte acredita la implementación actual y qué
-acuerdos requiere la activación en el entorno de destino.
+La revisión del 1 de diciembre de 2026 incorpora la
+[ratificación de Felipe](https://github.com/Krotzup/SynapDesk/pull/75#issuecomment-7309247989)
+para la demostración ante la comisión. Las propuestas históricas y los
+requisitos de una futura operación productiva se identifican con su alcance.
 
 | Clasificación | Significado en esta revisión |
 | --- | --- |
@@ -70,15 +71,13 @@ El entrenamiento usa una proporción de prueba de `0.2` y semilla predeterminada
 
 Estos parámetros describen el experimento, no umbrales definitivos de calidad ni un compromiso de conservar el algoritmo en todas las versiones.
 
-## Arquitectura de integración propuesta
+## Arquitectura de integración vigente
 
-Para mantener el monolito modular, se propone un adaptador Python interno del backend que cargue el artefacto una vez por proceso y ejecute inferencias sin entrenar durante una petición.
+El [adaptador del #60](../../backend/app/clasificacion.py) se ejecuta dentro del
+backend. Carga el Joblib una vez por proceso tras verificar el SHA-256 y ejecuta
+inferencias con el artefacto autorizado. El frontend se comunica con el backend.
 
-La propuesta requiere implementación y aprobación. El PR actual carga el archivo mediante `joblib.load` en cada llamada a `predict`; todavía no cumple el ciclo de carga propuesto para FastAPI.
-
-No se requiere inicialmente un microservicio ni una nueva API HTTP para el modelo. El frontend solo se comunicará con el backend.
-
-Flujo previsto:
+Flujo vigente:
 
 1. El backend valida y registra el ticket.
 2. El adaptador transforma `title` y `description` a `subject` y `body`.
@@ -87,7 +86,9 @@ Flujo previsto:
 5. El backend persiste la predicción, la versión y los metadatos permitidos.
 6. El frontend recibe únicamente la representación pública acordada.
 
-El registro del ticket no dependerá del éxito del clasificador. El comportamiento síncrono o asíncrono, los tiempos máximos y los reintentos requieren una decisión adicional.
+Para la demo se ratificó el intento de inferencia síncrono tras guardar el
+ticket. El registro y la gestión del ticket se conservan ante un fallo de ML.
+Los límites de operación productiva se recogen en el punto 9.
 
 ## Entrada: dominio y componente ML
 
@@ -184,25 +185,31 @@ El comando de inferencia produce una estructura como la siguiente. El ejemplo es
 
 Los valores numéricos de `confidence` son estimaciones del modelo, no garantías ni porcentajes de acierto individual demostrados. El valor `null` en una decisión por regla no equivale a cero ni a certeza total. Los umbrales `0.75` y `0.50` propuestos en el PR no se adoptan como política aprobada.
 
-La salida nativa conserva camelCase en la envoltura y snake_case en los metadatos internos. Cada objetivo devuelve siempre diez claves: `label`, `confidence`, `top3`, `decision`, `decision_source`, `confidence_source`, `model_label`, `model_confidence`, `rule` y `trigger`, con `null` cuando no aplican. Esto no redefine el DTO público ni autoriza renombrar campos de la API; el adaptador pendiente deberá hacer la conversión acordada.
+La salida nativa conserva camelCase en la envoltura y snake_case en los metadatos internos. Cada objetivo devuelve siempre diez claves: `label`, `confidence`, `top3`, `decision`, `decision_source`, `confidence_source`, `model_label`, `model_confidence`, `rule` y `trigger`, con `null` cuando no aplican. El [adaptador del #60](../../backend/app/clasificacion.py) convierte esta salida a la representación pública descrita a continuación.
 
 ## Correspondencia con el dominio y frontend
 
 | Objetivo del dataset | Salida ML | Campo del dominio | Estado |
 | --- | --- | --- | --- |
-| `type` | `clasificacion_sugerida.label` | `predictedCategory` | No equivalente automáticamente; definición pendiente |
-| `priority` | `prioridad_estimada.label` | `predictedPriority` | Coincidencia técnica de valores `low`, `medium`, `high`, sujeta al catálogo del artefacto y a la política funcional pendiente |
-| `queue` | `area_responsable.label` | `predictedArea` | Debe aprobarse correspondencia de colas con áreas del proyecto |
+| `type` | `clasificacion_sugerida.label` | `predictedType`, `predictedCategory` | El tipo se conserva y, con el mapeo ratificado vacío, la categoría queda en `null`. |
+| `priority` | `prioridad_estimada.label` | `predictedPriority` | Valores `low`, `medium`, `high`. |
+| `queue` | `area_responsable.label` | `suggestedQueue`, `predictedArea` | La API conserva la cola y asigna el área solo para las tres correspondencias ratificadas. |
 | Metadato del artefacto | `modelName` | `modelName` | Directo |
 | Metadato del artefacto | `modelVersion` | `modelVersion` | Directo |
 | Metadatos del backend | No los devuelve ML | `id`, `ticketId`, `createdAt` | Generados o asociados por el backend |
-| Probabilidad por objetivo | `confidence` numérico; `model_confidence` si interviene regla | `confidence` único actual | Representación pendiente; `confidence: null` por regla no se agrega como probabilidad |
+| Probabilidad por objetivo | `confidence` de cada objetivo | `confidences.type`, `confidences.priority`, `confidences.queue` | El campo global legado `confidence` permanece en `null`. |
 
 ### Tipo no equivale necesariamente a categoría
 
 El PR documenta tipos como `incident`, `request`, `problem` y `change`. No demuestra que el modelo clasifique categorías temáticas como red, hardware o software.
 
-Antes de asignar `clasificacion_sugerida` a `predictedCategory`, el equipo deberá decidir si la categoría del MVP representará el tipo de ticket o si el dominio necesita un campo independiente. Mientras no exista ese acuerdo, no se copiará la etiqueta a `predictedCategory`; se conservará como resultado nativo interno y el campo público permanecerá `null` si se expone.
+Para la demo, `CLASSIFIER_CATEGORY_MAPPING` se mantiene vacío según la
+ratificación del [#71](https://github.com/Krotzup/SynapDesk/pull/71).
+La API devuelve `predictedCategory: null` y conserva `predictedType`, que se
+muestra en el detalle. `CLASSIFIER_AREA_MAPPING` asocia `it_support` y
+`technical_support` con Soporte, y `service_outages_and_maintenance` con
+Infraestructura. Las demás colas conservan `suggestedQueue` y devuelven
+`predictedArea: null`. El detalle muestra el área cuando hay correspondencia.
 
 ### Catálogo vigente de prioridad
 
@@ -229,18 +236,16 @@ los UUID como texto y las fechas UTC gestionadas por el backend.
 La integración del #60 persiste y devuelve `confidences.type`,
 `confidences.priority` y `confidences.queue`, con el campo global
 `confidence` en `null`. El detalle muestra el porcentaje de prioridad y lo
-identifica como estimación. Para la demo se propone mantener esta
-presentación sin umbral, sujeta a ratificación del equipo.
+identifica como estimación. Para la demo se ratificó mantener esta presentación
+sin umbral de confianza ni puntuación global.
 
-### Propuestas del frontend pendientes de decisión
+### Antecedentes de las propuestas del frontend
 
-Todas las siguientes se clasifican como **`PROPOSAL_PENDING_TEAM_DECISION`**:
-
-- Exponer confianza por objetivo: categoría, prioridad y área, en lugar de inventar una agregación numérica.
-- Mostrar la prioridad impuesta por regla como decisión determinista, con `decisionSource` y `trigger`. `decisionSource` sería un nombre público propuesto; el clasificador utiliza actualmente `decision_source` y `trigger` internos. No se aprueba su traducción ni su obligatoriedad aquí.
-- Representar el estado de predicción mediante `pending`, `available` y `unavailable`, además del formato de error.
-
-Estas propuestas no se incorporan a ejemplos definitivos de API, no crean DTO ni estados aprobados y no modifican el contrato frontend–backend.
+La confianza por objetivo ya está implementada en la API y el detalle muestra
+la de prioridad. La propuesta de mostrar una prioridad impuesta por regla
+quedó superada con la retirada de `urgent_priority`. Los estados
+`pending`, `available` y `unavailable` siguen como propuesta histórica
+`PROPOSAL_PENDING_TEAM_DECISION` y carecen de efecto en el DTO vigente.
 
 ## Retirada de la regla de urgencia
 
@@ -353,7 +358,8 @@ Los textos y resultados no deberán registrarse indiscriminadamente en logs.
 
 ## Errores y degradación controlada
 
-El script actual no entrega un formato uniforme de errores; puede propagar excepciones. La siguiente interfaz deberá implementarse en el adaptador del backend:
+La revisión inicial propuso el siguiente formato de error. Los códigos
+vigentes del adaptador se indican después del ejemplo:
 
 | Código interno propuesto | Situación | Tratamiento |
 | --- | --- | --- |
@@ -413,36 +419,40 @@ La comprobación con `py_compile` valida sintaxis, no reemplaza estas pruebas ni
 | Valentina / frontend | Presentación de predicciones y sus limitaciones; cambios coordinados de tipos y estados de carga/error |
 | Equipo | Semántica tipo/categoría, mapeo cola/área, criterios de prioridad, futuras reglas de negocio, confianza pública y aprobación del contrato |
 
-## Decisiones pendientes y bloqueos
+## Estado de las diez decisiones
 
 La revisión D4 conserva la numeración del
 [contrato del PR #14](https://github.com/Krotzup/SynapDesk/pull/14). La
 evidencia de código y de ensayos acredita el alcance indicado en cada fila.
-Felipe supervisa la revisión del adaptador y del contrato.
+La [ratificación de Felipe](https://github.com/Krotzup/SynapDesk/pull/75#issuecomment-7309247989)
+cubre la demostración local. La aprobación formal de este cambio documental
+se registra mediante la revisión del PR.
 
 | N.º | Decisión | Evidencia y estado |
 | --- | --- | --- |
-| 1 | Tipo y categoría | El adaptador publica `predictedType` y aplica un mapeo explícito a `predictedCategory`. El [#71](https://github.com/Krotzup/SynapDesk/pull/71) propone conservar esa categoría sin correspondencia automática. **Pendiente de ratificación del equipo.** |
-| 2 | Cola y área | El adaptador publica `suggestedQueue` y resuelve el área únicamente por mapeo explícito. El #71 documenta las tres equivalencias propuestas. **Pendiente de ratificar el catálogo operativo y sus equivalencias.** |
+| 1 | Tipo y categoría | **Ratificado para la demo.** `CLASSIFIER_CATEGORY_MAPPING` queda vacío, `predictedCategory` se devuelve en `null` y el detalle muestra `predictedType`. [PR #71 fusionado](https://github.com/Krotzup/SynapDesk/pull/71) |
+| 2 | Cola y área | **Ratificado para la demo.** `it_support` y `technical_support` se asignan a Soporte, y `service_outages_and_maintenance` a Infraestructura. Las demás colas devuelven `predictedArea: null`. La API conserva `suggestedQueue`. |
 | 3 | Catálogo de prioridad y migración | El catálogo `low`, `medium`, `high` está implementado. La [migración 0003](../../backend/migraciones/versiones/0003_retirar_prioridad_critical.py) se verificó en testing. **Acreditado en testing; queda aplicarla explícitamente al entorno de destino.** |
 | 4 | Retirada de `urgent_priority` | El predictor rechaza artefactos con la regla retirada activa y devuelve `businessRulesEnabled=false` en la inferencia. La prueba con el V2 acreditó la inferencia en testing. **Verificado.** [Predictor](../../ml/predict_ticket.py) · [PR #73](https://github.com/Krotzup/SynapDesk/pull/73) |
-| 5 | Confianza por objetivo | El backend persiste y devuelve tres confianzas. El detalle muestra el porcentaje de prioridad sin umbral de confianza. **Implementado; se propone ratificar la presentación actual para la demo.** [Contrato de entrega](entrega-pendientes-v1.md#clasificación) · [Interfaz](../../frontend/src/components/tickets/TicketPrediction.tsx) |
+| 5 | Confianza por objetivo | **Ratificado para la demo.** El backend persiste y devuelve tres confianzas por objetivo y `confidence: null`. El detalle muestra el porcentaje de prioridad sin aplicar un umbral. [Contrato de entrega](entrega-pendientes-v1.md#clasificación) · [Interfaz](../../frontend/src/components/tickets/TicketPrediction.tsx) |
 | 6 | Preprocesamiento y `top3` | FastAPI invoca `TicketClassifier.predict`, que usa el preprocesamiento compartido y calcula `top3` en ML. El adaptador persiste la representación pública con etiqueta y confianza por objetivo; `top3` queda en la salida interna. **Verificado para el DTO actual.** [Adaptador](../../backend/app/clasificacion.py) · [Salida de ML](../../ml/prediction_output.py) |
-| 7 | Procedencia, licencia, artefacto y entorno | El #70 identifica Kaggle v8, acredita su licencia y reproduce el CSV. El #73 acredita las huellas, las dependencias y la inferencia del artefacto V2 `20261129222637` en testing. **Verificado para esa entrega; queda la autorización del entorno destino.** [Procedencia](../../ml/DATASET_PROVENANCE.md) · [Ficha](../ml/ficha-clasificador.md#candidato-verificado-en-testing-local) |
+| 7 | Procedencia, licencia, artefacto y entorno | El #70 identifica Kaggle v8, acredita su licencia y reproduce el CSV. El #73 acredita las huellas, las dependencias y la inferencia del V2 `20261129222637` en testing. **Artefacto autorizado para la demo local en el equipo de América.** [Procedencia](../../ml/DATASET_PROVENANCE.md) · [Ficha](../ml/ficha-clasificador.md#candidato-verificado-en-testing-local) · [Alcance de la autorización](https://github.com/Krotzup/SynapDesk/pull/76#issuecomment-7309262444) |
 | 8 | Conteos, particiones y métricas | La evaluación comparativa usó 2.237 filas preparadas, cinco particiones agrupadas y la misma huella que la comparación histórica. La ficha registra la reserva de 448 tickets por objetivo del artefacto #73, cuyas métricas se cotejaron con las matrices de confusión. **Evidencia documentada; la separación histórica no se reprodujo de forma independiente en el #73.** [Evaluación](../../ml/CLASSIFIER_EVALUATION.md#comparación-adicional-con-complementnb-sobre-v2) · [Revisión del #73](https://github.com/Krotzup/SynapDesk/pull/73#pullrequestreview-6106010475) |
-| 9 | Ejecución, límites, recuperación e idempotencia | Al crear un ticket, el servidor intenta predecir después de confirmar la escritura y antes de responder. También hay generación explícita desde el detalle. La huella reutiliza el resultado para la misma entrada y un fallo de ML conserva el ticket. **Quedan por decidir el modo de ejecución, el plazo máximo de inferencia y la política de recuperación.** [Alta](../../backend/app/api/adaptadores_tickets.py) · [Predicciones](../../backend/app/api/predicciones.py) |
-| 10 | Aprobación del adaptador y del contrato | El #73 acredita la inferencia en testing con agente y administrador. **Felipe debe aprobar o rechazar el adaptador y esta actualización como referencia del contrato, y registrar el alcance de su decisión.** |
+| 9 | Ejecución, límites, recuperación e idempotencia | **Felipe ratificó la ejecución actual para la demo.** El backend guarda el ticket antes de intentar la inferencia y permite seguir gestionándolo si el clasificador falla o está deshabilitado. La predicción es informativa, conserva los campos confirmados y las solicitudes repetidas reutilizan la predicción para la misma huella. [Alta](../../backend/app/api/adaptadores_tickets.py) · [Predicciones](../../backend/app/api/predicciones.py) |
+| 10 | Aprobación del adaptador y del contrato | **Felipe ratificó el adaptador para la demo local.** El #73 acredita la verificación del SHA-256, inferencia real con agente y administrador, persistencia en PostgreSQL, idempotencia y conservación de los datos del ticket. [Revisión del #73](https://github.com/Krotzup/SynapDesk/pull/73#pullrequestreview-6106010475) |
 
-Para el punto 9, se propone mantener el recorrido actual en el ensayo local.
-Para decidir su uso operativo, Felipe puede medir el alta y la generación
-explícita en el entorno destino con carga representativa. La
+La demo conserva el flujo síncrono actual y la generación explícita desde el
+detalle. Quedan para una eventual operación productiva el plazo máximo de
+la petición, la cancelación, la recuperación ante fallos y las decisiones de
+latencia, concurrencia y capacidad. La
 [medición del clasificador aislado](../ml/capacidad-ml-local.md#capacidad-en-un-proceso-linux)
-sirve como referencia de inferencia. El plazo de la petición completa, la
-cancelación y la recuperación quedan sujetos a esa revisión.
+sirve de referencia para medir la petición completa con carga representativa.
 
 ## Criterios de aceptación
 
-La revisión de esta actualización documental puede realizarse como provisional sin resolver las diez decisiones del equipo. Los criterios siguientes describen el cierre del contrato y de su integración; no convierten las propuestas en acuerdos aprobados.
+La revisión documental recoge los acuerdos para la demo y sus evidencias.
+Los criterios de integración funcional también orientan una futura validación
+en el entorno de destino.
 
 ### Aprobación documental
 
