@@ -71,16 +71,20 @@ const projectCookie = () => sessionCookie;
 
 const id = '11111111-1111-4111-8111-111111111111';
 for (const [method, path] of [['GET', '/documentos'], ['GET', `/documentos/${id}`],
+  ['GET', '/metricas'], ['GET', '/api/v1/ready'],
   ['GET', '/api/v1/documents?page=2'], ['POST', '/api/v1/documents'],
   ['GET', `/api/v1/documents/${id}`], ['DELETE', `/api/v1/documents/${id}`],
   ['GET', `/api/v1/tickets/${id}/prediction`], ['POST', `/api/v1/tickets/${id}/prediction`]]) {
   test(`lanzador permite ${method} ${path}`, () => assert.equal(rutaPermitida(method, path), true));
 }
 for (const [method, path] of [['PUT', '/api/v1/documents'], ['GET', '/api/v1/documents/no-id'],
+  ['POST', '/api/v1/ready'], ['GET', '/api/v1/ready?x=1'], ['POST', '/metricas'],
   ['POST', `/api/v1/tickets/${id}/prediction?x=1`], ['GET', '/documentos/privado/extra']]) {
   test(`lanzador rechaza ${method} ${path}`, () => assert.equal(rutaPermitida(method, path), false));
 }
 for (const [source, target] of [['/documentos', '/api/v1/documents?page=1'],
+  ['/inicio', '/api/v1/ready'], ['/metricas', '/api/v1/metrics/summary'],
+  ['/busqueda', '/api/v1/ready'], ['/busqueda?q=impresora', '/api/v1/ready'],
   [`/documentos/${id}`, `/api/v1/documents/${id}`], [`/tickets/${id}`, `/api/v1/tickets/${id}/prediction`]]) {
   test(`SSR permite ${source} a ${target}`, () => {
     const context = capture(request('GET', source, ['Cookie', sessionCookie]));
@@ -108,6 +112,9 @@ for (const [sourceMethod, source, targetMethod, target, extra] of [
   ["GET", "/login", "GET", "/api/v1/tickets", []],
   ["GET", "/tickets", "GET", "/api/v1/auth/csrf", []],
   ["GET", "/tickets", "GET", "/api/v1/auth/me", []],
+  ["GET", "/tickets", "GET", "/api/v1/ready?x=1", []],
+  ["GET", "/busqueda", "GET", "/api/v1/ready?x=1", []],
+  ["GET", "/busqueda", "GET", "/api/v1/documents", []],
   ["GET", "/tickets", "GET", "/api/v1/tickets", ["Sec-Fetch-Site", "cross-site"]],
   ["GET", "/tickets", "GET", "/api/v1/tickets", ["X-CSRF-Token", "no-proyectar"]],
   ["GET", "/tickets", "GET", "/api/v1/tickets", ["Origin", origin]],
