@@ -354,8 +354,9 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
                                     if punto.exists():
                                         try:
                                             pedido = json.loads(punto.read_text(encoding="utf-8"))
-                                        except PermissionError:
-                                            # Windows puede mantener un bloqueo breve tras publicar el archivo.
+                                        except (PermissionError, json.JSONDecodeError):
+                                            # El archivo puede estar bloqueado o incompleto al leerlo.
+                                            # El reintento conserva el punto y el plazo del navegador.
                                             sleep(.05)
                                             continue
                                         assert pedido["sequence"] == procesado + 1

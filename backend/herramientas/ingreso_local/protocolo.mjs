@@ -57,7 +57,8 @@ export function seal(context, method, path, headers, key, audience, filterCookie
     if (delegation?.ssr === true) {
       const source = new URL(context.path, 'http://ingreso.invalid').pathname;
       const target = new URL(path, 'http://ingreso.invalid').pathname;
-      const navigation = /^\/(?:inicio|metricas|documentos(?:\/[0-9a-f-]{36})?|tickets(?:\/nuevo|\/[0-9a-f-]{36})?)$/i.test(source);
+      const navigation = /^\/(?:inicio|metricas|documentos(?:\/[0-9a-f-]{36})?|tickets(?:\/nuevo|\/[0-9a-f-]{36})?)$/i.test(source) ||
+        (source === '/busqueda' && path === '/api/v1/ready');
       const read = /^\/api\/v1\/(?:metrics\/summary|documents(?:\/[0-9a-f-]{36})?|tickets(?:\/[0-9a-f-]{36}(?:\/(?:recommendations|prediction))?)?)$/i.test(target) ||
         path === '/api/v1/ready';
       const original = Object.fromEntries(context.rawControls);

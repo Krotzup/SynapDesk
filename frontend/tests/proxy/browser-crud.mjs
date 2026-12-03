@@ -168,6 +168,8 @@ try {
       const payload = await response.json();
       check(role + "_search_authenticated", response.status() === 200);
       check(role + "_search_no_store", response.headers()["cache-control"] === "no-store");
+      await page.getByText("Servicio disponible", { exact: true }).waitFor();
+      check(role + "_search_readiness_visible", true);
       check(
         role + "_search_contract",
         ["results", "no_documents", "insufficient_information"].includes(payload.status) &&
