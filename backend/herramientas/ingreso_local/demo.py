@@ -352,7 +352,12 @@ def ejecutar(frontend: Path, reporte: Path, driver: Path | None, *, rag: bool = 
                                     # un archivo que el otro pueda tener abierto en Windows.
                                     punto = carpeta / f"checkpoint-request.json.{procesado + 1}"
                                     if punto.exists():
-                                        pedido = json.loads(punto.read_text(encoding="utf-8"))
+                                        try:
+                                            pedido = json.loads(punto.read_text(encoding="utf-8"))
+                                        except PermissionError:
+                                            # Windows puede mantener un bloqueo breve tras publicar el archivo.
+                                            sleep(.05)
+                                            continue
                                         assert pedido["sequence"] == procesado + 1
                                         comprobar_punto_sql(motor, pedido, cuentas, evidencia)
                                         procesado = pedido["sequence"]
